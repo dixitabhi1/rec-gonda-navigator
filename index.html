@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1a33">
+<meta name="description" content="Interactive 3D wayfinding for the Main Building of Rajkiya Engineering College (REC), Gonda.">
+<title>REC Gonda – Campus Navigator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-devanagari@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-devanagari@5/600.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --navy:#0b1a33;--navy2:#13284d;--navy3:#1d3a6b;--accent:#f08c2e;--accent2:#ffb55c;
+  --bg:#e9eff6;--card:#fff;--text:#0f1e36;--muted:#5b6b82;--line:#dbe2ec;--peek:84px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:Inter,"Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+
+/* header */
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+#logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,var(--accent),#d4621a);display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.5px;cursor:pointer;user-select:none;flex:none;color:#1d0d00}
+.ttl{flex:1;min-width:0;line-height:1.2}
+.ttl h1{font-size:16px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl small{opacity:.7;font-size:12px}
+.hbtn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:11px;min-width:44px;height:44px;padding:0 12px;font-weight:600;cursor:pointer;flex:none}
+
+/* toolbar */
+#toolbar{background:var(--navy2);padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search{position:relative;flex:1 1 260px;min-width:200px}
+.search input{width:100%;height:44px;border-radius:12px;border:none;padding:0 14px 0 40px;font:inherit;font-size:15px;background:#fff;color:var(--text);outline:none}
+.search input:focus{box-shadow:0 0 0 3px rgba(240,140,46,.55)}
+.search svg{position:absolute;left:12px;top:12px;pointer-events:none}
+#results{position:absolute;top:50px;left:0;right:0;background:#fff;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.28);z-index:60;max-height:55vh;overflow:auto}
+.res{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center;min-height:48px}
+.res:last-child{border-bottom:none}
+.res:hover,.res.act{background:#f2f6fc}
+.res .sw{width:12px;height:12px;border-radius:4px;flex:none}
+.res b{display:block;font-weight:600;font-size:14px}
+.res span{font-size:12px;color:var(--muted)}
+.tools{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;align-items:center}
+.tools::-webkit-scrollbar,#chips::-webkit-scrollbar{display:none}
+.seg{display:inline-flex;background:rgba(255,255,255,.09);border-radius:12px;padding:3px;flex:none}
+.seg button{background:none;border:none;color:#cfd9ea;font-weight:600;font-size:13px;min-width:44px;height:38px;padding:0 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--navy)}
+.seg button.dis{opacity:.38;cursor:not-allowed}
+.tbtn{flex:none;background:rgba(255,255,255,.09);border:none;color:#e6edf8;font-weight:600;font-size:13px;height:44px;padding:0 13px;border-radius:12px;cursor:pointer;white-space:nowrap}
+.tbtn.on{background:var(--accent);color:#1d0d00}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:0 10px 9px;background:var(--navy2);scrollbar-width:none}
+.chip{flex:none;background:#fff;color:var(--navy);border:none;border-radius:999px;height:36px;padding:0 14px;font-weight:600;font-size:13px;cursor:pointer}
+.chip:active{transform:scale(.97)}
+
+/* main area */
+#main{flex:1;position:relative;display:flex;min-height:0}
+#stage{flex:1;position:relative;min-width:0;overflow:hidden;touch-action:none}
+#stage canvas{display:block;outline:none}
+#labels{position:absolute;inset:0;pointer-events:none;z-index:0}
+#compass,#legend,#gyroHud,#turnHud,#walkHud,#tip{z-index:2}
+.lbl{font-size:11px;font-weight:600;color:#0b1a33;background:rgba(255,255,255,.88);padding:2px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none}
+.lbl.big{font-size:12.5px;font-weight:700}
+.lbl.wing{background:var(--navy);color:#fff;font-size:13px;padding:4px 10px;border-radius:8px}
+.lbl.yah{background:#e11d48;color:#fff;font-weight:700}
+.lbl.dest{background:var(--accent);color:#1d0d00;font-weight:700}
+
+/* overlays on stage */
+#compass{position:absolute;top:12px;right:12px;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 12px rgba(0,0,0,.2);cursor:pointer;border:none;padding:0}
+#compass svg{width:100%;height:100%;display:block}
+#legend{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.94);border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.18);font-size:12px;max-width:220px;overflow:hidden}
+#legend button{width:100%;background:none;border:none;text-align:left;padding:9px 12px;font-weight:700;cursor:pointer;min-height:40px}
+#legend ul{list-style:none;margin:0;padding:0 12px 10px}
+#legend li{display:flex;align-items:center;gap:8px;padding:2px 0}
+#legend i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+#tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;white-space:nowrap;transform:translate(12px,12px);z-index:5}
+#gyroHud{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:calc(100% - 100px)}
+.hud{background:rgba(11,26,51,.9);color:#fff;border-radius:12px;padding:4px;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+.hudbtn{background:rgba(11,26,51,.9);color:#fff;border:none;border-radius:12px;height:44px;padding:0 14px;font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+.hudbtn.on{background:var(--accent);color:#1d0d00}
+#fig8{background:#fff7e6;color:#6b3d00;border-radius:12px;padding:8px 10px;font-size:12px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 12px rgba(0,0,0,.18);max-width:260px}
+#fig8 path{stroke-dasharray:6 4;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-20}}
+#turnHud{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(11,26,51,.92);color:#fff;border-radius:16px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-weight:700;font-size:15px}
+#turnHud.aligned{background:#15803d}
+#turnArrow{width:46px;height:46px;transition:transform .15s linear}
+#walkHud{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;width:min(560px,calc(100% - 24px));background:rgba(11,26,51,.94);color:#fff;border-radius:16px;padding:8px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#walkHud input{flex:1;accent-color:var(--accent);height:28px}
+#walkHud button{width:44px;height:44px;border-radius:12px;border:none;background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer;flex:none}
+#wInfo{font-size:12px;min-width:76px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* panel: side panel on desktop, bottom sheet on mobile */
+#panel{width:380px;flex:none;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;order:-1;z-index:20}
+.handle{display:none}
+#panelBody{overflow:auto;padding:14px 16px 20px;flex:1}
+.card h2{margin:0 0 4px;font-size:19px;line-height:1.25}
+.meta{color:var(--muted);font-size:13px;margin:2px 0}
+.cat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;background:#f1f4f9;border-radius:999px;padding:3px 10px;margin:6px 0}
+.cat i{width:10px;height:10px;border-radius:3px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:none;border-radius:12px;min-height:46px;padding:0 16px;font-weight:700;font-size:14px;cursor:pointer;background:#eef2f8;color:var(--navy)}
+.btn.pri{background:var(--accent);color:#1d0d00}
+.btn.dark{background:var(--navy);color:#fff}
+.sec{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.sec h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row label{font-size:12px;font-weight:700;color:var(--muted);width:42px;flex:none}
+.row select,.row .val{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit;font-size:14px;background:#fff;display:flex;align-items:center;min-width:0}
+.summary{font-size:15px;font-weight:700;margin:8px 0;color:var(--navy)}
+.summary span{color:var(--muted);font-weight:600;font-size:13px}
+ol.steps{list-style:none;margin:6px 0 0;padding:0}
+ol.steps li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.35}
+ol.steps li b{width:28px;height:28px;border-radius:8px;background:#eef2f8;display:grid;place-items:center;flex:none;font-size:15px;color:var(--navy)}
+.hint{font-size:13px;color:var(--muted);line-height:1.45}
+.warn{font-size:12px;color:#8a4b00;background:#fff4e0;border-radius:8px;padding:6px 9px;margin-top:8px}
+
+footer{background:var(--navy);color:#b8c6de;font-size:11px;text-align:center;padding:5px 8px;padding-bottom:max(5px,env(safe-area-inset-bottom))}
+
+/* modal sheets */
+.modal{position:fixed;inset:0;background:rgba(5,12,26,.55);display:flex;align-items:flex-end;justify-content:center;z-index:100}
+.modal .box{background:#fff;border-radius:20px 20px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));width:min(520px,100%);max-height:88vh;overflow:auto}
+@media (min-width:900px){.modal{align-items:center}.modal .box{border-radius:20px}}
+.modal h2{margin:0 0 8px;font-size:19px}
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:10px}
+.qritem{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:12px;word-break:break-all}
+.qritem svg{width:150px;height:150px}
+.qritem b{display:block;font-size:14px;margin-bottom:4px;word-break:normal}
+#toast{position:fixed;left:50%;bottom:calc(var(--peek) + 70px);transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:200;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+#debug{position:fixed;top:70px;right:10px;background:rgba(0,0,0,.8);color:#9ef59e;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:8px;z-index:150;pointer-events:none;white-space:pre}
+
+/* mobile: bottom sheet */
+@media (max-width:899px){
+  #panel{position:absolute;left:0;right:0;bottom:0;width:auto;border-right:none;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.22);height:var(--peek);transition:height .25s ease;order:0}
+  #panel.open{height:52%}
+  .handle{display:flex;justify-content:center;align-items:center;height:26px;flex:none;cursor:pointer;touch-action:none}
+  .handle span{width:44px;height:5px;border-radius:3px;background:#c7d0dd}
+  #panelBody{padding-top:2px}
+  #legend{bottom:calc(var(--peek) + 12px)}
+  #walkHud{bottom:calc(var(--peek) + 12px)}
+  .ttl h1{font-size:15px}
+  #toolbar{padding:6px 8px}
+}
+@media print{
+  body>*:not(#qrModal){display:none!important}
+  #qrModal{position:static;background:none}
+  #qrModal .box{max-height:none;box-shadow:none;width:100%}
+  #qrModal .noprint{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="logo" title="REC Gonda" aria-label="REC Gonda logo">REC</div>
+    <div class="ttl"><h1 data-i18n="title">REC Gonda – Campus Navigator</h1><small data-i18n="subtitle">Main Building</small></div>
+    <button class="hbtn" id="qrBtn" title="QR poster links" aria-label="QR poster links">QR</button>
+    <button class="hbtn" id="langBtn" aria-label="Switch language">हिं</button>
+  </header>
+
+  <div id="toolbar">
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6b82" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-i18n-ph="searchPh" placeholder="Search rooms, labs, offices…" aria-label="Search">
+      <div id="results" hidden></div>
+    </div>
+    <div class="tools">
+      <div class="seg" id="floorSeg" role="group" aria-label="Floor">
+        <button data-f="G">G</button><button data-f="F">F</button><button data-f="Both" data-i18n="both">Both</button>
+      </div>
+      <div class="seg" id="viewSeg" role="group" aria-label="View mode">
+        <button data-v="orbit" data-i18n="view3d">3D View</button><button data-v="gyro" data-i18n="viewGyro">Gyro View</button>
+      </div>
+      <button class="tbtn" id="topBtn" data-i18n="top">Top view</button>
+      <button class="tbtn" id="resetBtn" data-i18n="reset">Reset</button>
+      <button class="tbtn" id="accBtn" aria-pressed="false">♿ <span data-i18n="accessible">Accessible route</span></button>
+    </div>
+  </div>
+  <div id="chips"></div>
+
+  <div id="main">
+    <div id="stage">
+      <button id="compass" aria-label="North up">
+        <svg viewBox="0 0 60 60"><g id="roseG">
+          <circle cx="30" cy="30" r="25" fill="none" stroke="#d5dce6" stroke-width="2"/>
+          <path d="M30 7 L36 30 L30 27 L24 30Z" fill="#e11d48"/>
+          <path d="M30 53 L24 30 L30 33 L36 30Z" fill="#94a3b8"/>
+          <text x="30" y="20" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Inter,sans-serif">N</text>
+        </g></svg>
+      </button>
+      <div id="legend"><button id="legendBtn" aria-expanded="false"></button><ul id="legendList" hidden></ul></div>
+      <div id="tip" hidden></div>
+
+      <div id="gyroHud" hidden>
+        <div class="seg hud" id="headSeg">
+          <button data-h="up" data-i18n="headingUp">Heading-up</button><button data-h="north" data-i18n="northUp">North-up</button>
+        </div>
+        <button class="hudbtn" id="recalBtn">⟲ <span data-i18n="recalibrate">Recalibrate</span></button>
+        <button class="hudbtn" id="stepBtn"></button>
+        <div id="fig8" hidden>
+          <svg width="44" height="24" viewBox="0 0 44 24"><path d="M22 12 C14 0 2 0 2 12 C2 24 14 24 22 12 C30 0 42 0 42 12 C42 24 30 24 22 12Z" fill="none" stroke="#c2410c" stroke-width="2.5"/></svg>
+          <span data-i18n="fig8">Compass accuracy is low: move your phone in a figure-8</span>
+        </div>
+      </div>
+      <div id="turnHud" hidden>
+        <svg id="turnArrow" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="rgba(255,255,255,.12)"/><path d="M24 8 L36 26 L28 26 L28 40 L20 40 L20 26 L12 26Z" fill="#ffb55c"/></svg>
+        <span id="turnText"></span>
+      </div>
+      <div id="walkHud" hidden>
+        <button id="wPlay" aria-label="Play or pause">❚❚</button>
+        <input type="range" id="wScrub" min="0" max="1000" value="0" aria-label="Walk position">
+        <span id="wInfo"></span>
+        <button id="wExit" aria-label="Exit walk-through">✕</button>
+      </div>
+    </div>
+    <aside id="panel">
+      <div class="handle" id="sheetHandle"><span></span></div>
+      <div id="panelBody"></div>
+    </aside>
+  </div>
+  <footer data-i18n="footer">Layout based on architectural drawings; positions approximate.</footer>
+</div>
+
+<div class="modal" id="gyroSheet" hidden>
+  <div class="box">
+    <div style="font-size:40px">📱↻</div>
+    <h2 data-i18n="gyroTitle">Move your phone to look around the building</h2>
+    <p class="hint" data-i18n="gyroBody">Tilt your phone to orbit the 3D model. In Heading-up mode the model turns with your compass so it lines up with the real building. Pinch to zoom, and drag at any time to look around yourself.</p>
+    <div class="btns"><button class="btn pri" id="gyroEnable" data-i18n="enableMotion">Enable motion</button><button class="btn" id="gyroCancel" data-i18n="cancel">Cancel</button></div>
+  </div>
+</div>
+<div class="modal" id="qrModal" hidden>
+  <div class="box" style="width:min(760px,100%)">
+    <h2 data-i18n="qrTitle">QR poster links</h2>
+    <p class="hint noprint" data-i18n="qrBody">Print these and put them up at each entrance and lobby. Scanning one opens the navigator with that spot as the starting point.</p>
+    <div class="qrgrid" id="qrGrid"></div>
+    <div class="btns noprint"><button class="btn dark" id="qrPrint" data-i18n="print">Print</button><button class="btn" id="qrClose" data-i18n="close">Close</button></div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<div id="debug" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* =====================================================================================
+   BUILDING DATA: edit this section to fix positions or rename rooms.
+   -------------------------------------------------------------------------------------
+   COORDINATE SYSTEM
+   • 1 scene unit = 1 metre. The drawings are in mm, so divide drawing values by 1000.
+   • The origin (0,0) is the centre of the whole building footprint (115.05 m × 108.6 m).
+   • +x = EAST (right on the drawing), −x = WEST (left).
+   • −z = NORTH (top of the drawing), +z = SOUTH (bottom, where the main porch is).
+   • y is height. Ground floor slab at y = 0; floor-to-floor height = 4 m.
+   • Footprint: x from −57.5 to +57.5, z from −54.3 to +54.3.
+       West wing  x −57.5 … −23.2   (34.29 m)   Civil (G) / CSE (F)
+       Admin      x −23.2 … +23.2   (46.47 m)
+       East wing  x +23.2 … +57.5   (34.29 m)   Electrical + Workshops (G) / Mechanical (F)
+   • Each room is a box. B(x1, x2, z1, z2) turns two opposite corners into
+     {x, z, w, d}: x,z = centre, w = size along x (E–W), d = size along z (N–S).
+     So to move a room, edit its corner coordinates.
+   • floor: 0 = Ground, 1 = First.   wing: 'W' | 'A' | 'E'.
+   • category: admin | academic | lab | workshop | faculty | amenity | circulation | open | terrace
+   • Optional fields: synonyms[] (extra search words), tags[] ('toilet','lift','stair'),
+     node (this room is a navigation node in NAV_NODES), qr:true (gets a QR poster link),
+     noWalls:true (draw the floor only), kind:'corridor' (floor only, not searchable).
+   ===================================================================================== */
+const B = (x1, x2, z1, z2) => ({ x: (x1 + x2) / 2, z: (z1 + z2) / 2, w: Math.abs(x2 - x1), d: Math.abs(z2 - z1) });
+
+const CATEGORIES = {
+  admin:       { en: 'Admin',                hi: 'प्रशासन',          color: '#3f63b5' },
+  academic:    { en: 'Academic / Classroom', hi: 'शैक्षणिक / कक्षा',  color: '#1f9e89' },
+  lab:         { en: 'Laboratory',           hi: 'प्रयोगशाला',        color: '#eaa12f' },
+  workshop:    { en: 'Workshop',             hi: 'कार्यशाला',         color: '#b0602a' },
+  faculty:     { en: 'Faculty Office',       hi: 'संकाय कार्यालय',    color: '#8a63c9' },
+  amenity:     { en: 'Amenity',              hi: 'सुविधा',            color: '#e0607e' },
+  circulation: { en: 'Circulation',          hi: 'आवागमन',            color: '#8d9bb0' },
+  open:        { en: 'Courtyard (open)',     hi: 'आंगन (खुला)',       color: '#5fb84f' },
+  terrace:     { en: 'Terrace',              hi: 'छत',                color: '#c3ccd6' },
+};
+const DEPTS = {
+  admin:     { en: 'Administration',                 hi: 'प्रशासन',                          short: 'admin' },
+  civil:     { en: 'Civil Engineering',              hi: 'सिविल अभियांत्रिकी',               short: 'civil' },
+  ee:        { en: 'Electrical Engineering',         hi: 'विद्युत अभियांत्रिकी',             short: 'electrical' },
+  workshops: { en: 'Central Workshops',              hi: 'केंद्रीय कार्यशालाएँ',             short: 'workshop' },
+  cse:       { en: 'Computer Science & Engineering', hi: 'कंप्यूटर विज्ञान एवं अभियांत्रिकी', short: 'computer' },
+  me:        { en: 'Mechanical Engineering',         hi: 'यांत्रिक अभियांत्रिकी',            short: 'mechanical' },
+};
+const WINGS = {
+  W: { en: 'West (left) wing',            hi: 'पश्चिमी विंग' },
+  A: { en: 'Central administrative block', hi: 'केंद्रीय प्रशासनिक खंड' },
+  E: { en: 'East (right) wing',           hi: 'पूर्वी विंग' },
+};
+
+/* Column positions used below (for reference when editing):
+   West wing:  outer rooms x −49.6…−42.2 | spine corridor −42.2…−38.6 | inner rooms −38.6…−31.2
+               head halls x −57.5…−42.2 and −38.6…−23.2, z −49.5…−32.1
+               lobby x −52.5…−42.2, porch x −57.5…−52.5, z −5.35…5.35
+   East wing:  mirror image (x → −x).
+   Admin:      courtyard x ±8.55, z ±7.43; 3 m corridors around it; rooms outside these. */
+const ROOMS = [
+  // ───────────── GROUND FLOOR · ADMINISTRATIVE BLOCK ─────────────
+  { id: 'ad-ao-room', name: 'Accounts Officer Room', nameHi: 'लेखा अधिकारी कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -12, -20, -10.43), synonyms: ['accounts officer', 'finance officer'] },
+  { id: 'ad-accounts', name: 'Accounts Office', nameHi: 'लेखा कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-12, 0, -20, -10.43), synonyms: ['accounts', 'fees', 'fee counter', 'cash', 'finance', 'लेखा'] },
+  { id: 'ad-office-n', name: 'Office', nameHi: 'कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(0, 12, -20, -10.43), synonyms: ['general office', 'establishment'] },
+  { id: 'ad-admin-office', name: 'Administrative Office', nameHi: 'प्रशासनिक कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(12, 19.9, -20, -10.43), synonyms: ['administration', 'admin office'] },
+  { id: 'ad-retiring-g', name: 'Retiring Room', nameHi: 'विश्राम कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -11.55, -10.43, -5.5), synonyms: ['rest room'] },
+  { id: 'ad-steno-g', name: 'Steno', nameHi: 'आशुलिपिक कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, -5.5, -1.5), synonyms: ['stenographer', 'typist'] },
+  { id: 'ad-tp', name: 'Training & Placement Cell', nameHi: 'प्रशिक्षण एवं नियोजन प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, 1.5, 10.43), synonyms: ['placement', 'tnp', 't&p', 'tpo', 'training', 'jobs', 'internship', 'recruitment', 'प्लेसमेंट'] },
+  { id: 'ad-adm-officer', name: 'Administrative Officer', nameHi: 'प्रशासनिक अधिकारी', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, -10.43, -5.5), synonyms: ['registrar'] },
+  { id: 'ad-strong', name: 'Strong Room', nameHi: 'स्ट्रांग रूम', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, -5.5, -1.5), synonyms: ['records', 'vault'] },
+  { id: 'ad-consult-cell', name: 'Consultancy Cell', nameHi: 'परामर्शी सेवा प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, 1.5, 10.43), synonyms: ['consultancy', 'industry'] },
+  { id: 'ad-wc-sw-g', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -15.5, 10.43, 16.2), tags: ['toilet'] },
+  { id: 'ad-counsel-g', name: 'Consultancy, Counselling & Guidance Cell', nameHi: 'परामर्श, काउंसलिंग एवं मार्गदर्शन प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-15.5, -9, 10.43, 16.2), synonyms: ['counselling', 'counseling', 'guidance', 'career'] },
+  { id: 'ad-mainstair-g', name: 'Main Staircase', nameHi: 'मुख्य सीढ़ी', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-9, -5.47, 10.43, 16.2), tags: ['stair'] },
+  { id: 'admin-lobby', name: 'Entrance Lobby', nameHi: 'प्रवेश लॉबी', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-5.47, 5.47, 10.43, 16.2), node: 'AD-ELOB', qr: true, synonyms: ['reception', 'main lobby'] },
+  { id: 'ad-office-s', name: 'Office', nameHi: 'कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(5.47, 8.89, 10.43, 16.2), synonyms: ['admission', 'admissions', 'enquiry', 'inquiry', 'front office', 'प्रवेश'] },
+  { id: 'ad-vip-g', name: 'VIP Waiting Lounge', nameHi: 'वीआईपी प्रतीक्षा कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(8.89, 15.38, 10.43, 16.2), synonyms: ['vip', 'guest lounge'] },
+  { id: 'ad-wc-se-g', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(15.38, 19.9, 10.43, 16.2), tags: ['toilet'] },
+  { id: 'main-entrance', name: 'Main Entrance (Porch)', nameHi: 'मुख्य प्रवेश (पोर्च)', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-5, 5, 19.2, 26.7), node: 'AD-PORCH', qr: true, noWalls: true, synonyms: ['entrance', 'main gate', 'gate', 'porch', 'exit'] },
+  { id: 'ad-verandah', name: 'Entrance Verandah', nameHi: 'प्रवेश बरामदा', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-8, 8, 16.2, 19.2), kind: 'corridor' },
+  { id: 'ad-courtyard', name: 'Courtyard', nameHi: 'आंगन', floor: 0, wing: 'A', dept: 'admin', category: 'open', ...B(-8.55, 8.55, -7.43, 7.43), synonyms: ['lawn', 'garden', 'quadrangle'] },
+
+  // ───────────── GROUND FLOOR · WEST WING · CIVIL ENGINEERING ─────────────
+  { id: 'cv-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-57.5, -49.6, -54.3, -49.5), tags: ['stair'] },
+  { id: 'cv-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-31.2, -23.2, -54.3, -49.5), tags: ['toilet'] },
+  { id: 'cv-seminar', name: 'Seminar Room', nameHi: 'सेमिनार कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-57.5, -42.2, -49.5, -32.1), synonyms: ['seminar hall', 'auditorium'] },
+  { id: 'cv-library', name: 'Library', nameHi: 'पुस्तकालय', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-38.6, -23.2, -49.5, -32.1), synonyms: ['books', 'reading room'] },
+  { id: 'cv-transport', name: 'Transportation Lab', nameHi: 'परिवहन प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.6, -42.2, -28, -18), synonyms: ['highway', 'traffic'] },
+  { id: 'cv-survey', name: 'Surveying Lab', nameHi: 'सर्वेक्षण प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.6, -31.2, -28, -18), synonyms: ['survey'] },
+  { id: 'cv-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, -18, -14.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'cv-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
+  { id: 'cv-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'cv-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-38.6, -31.2, -18, -12.5), synonyms: ['hod', 'head of department'] },
+  { id: 'cv-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-38.6, -31.2, -12.5, -6.5) },
+  { id: 'jw-stair-g', name: 'Staircase (west junction)', nameHi: 'सीढ़ी (पश्चिमी संगम)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-38.6, -35, -6.5, -1.5), tags: ['stair'] },
+  { id: 'jw-lift-g', name: 'Lift (west)', nameHi: 'लिफ्ट (पश्चिम)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-35, -31.2, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
+  { id: 'civil-lobby', name: 'Lobby (Civil Engg.)', nameHi: 'लॉबी (सिविल)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-52.5, -42.2, -5.35, 5.35), node: 'LW-LOB', qr: true, synonyms: ['west lobby'] },
+  { id: 'west-porch', name: 'West Porch (entrance)', nameHi: 'पश्चिमी पोर्च (प्रवेश)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-57.5, -52.5, -4, 4), node: 'LW-PORCH', qr: true, noWalls: true, synonyms: ['west entrance', 'civil entrance'] },
+  { id: 'cv-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 0, wing: 'W', dept: 'civil', category: 'admin', ...B(-49.6, -42.2, 5.35, 10), synonyms: ['department office'] },
+  { id: 'cv-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, 10, 14), synonyms: ['faculty'] },
+  { id: 'cv-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, 14, 18), synonyms: ['faculty'] },
+  { id: 'cv-structural', name: 'Civil / Structural Engg. Lab', nameHi: 'सिविल / संरचना अभियांत्रिकी प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.6, -42.2, 18, 39.1), synonyms: ['structures', 'concrete'] },
+  { id: 'cv-env', name: 'Environmental Lab', nameHi: 'पर्यावरण प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.6, -42.2, 39.1, 49.1), synonyms: ['environment'] },
+  { id: 'cv-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-49.6, -42.2, 49.1, 54.3), tags: ['stair'] },
+  { id: 'cv-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-38.6, -31.2, 1.5, 7.5) },
+  { id: 'cv-geotech', name: 'Geotech Lab', nameHi: 'भू-तकनीकी प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.6, -31.2, 7.5, 17.5), synonyms: ['soil', 'geotechnical'] },
+  { id: 'cv-som', name: 'Strength of Materials Lab', nameHi: 'पदार्थ सामर्थ्य प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.6, -31.2, 17.5, 37.6), synonyms: ['som', 'materials testing'] },
+  { id: 'cv-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-38.6, -31.2, 37.6, 44.6), tags: ['toilet'] },
+
+  // ───────────── GROUND FLOOR · EAST WING · ELECTRICAL ENGG. + WORKSHOPS ─────────────
+  { id: 'ee-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(49.6, 57.5, -54.3, -49.5), tags: ['stair'] },
+  { id: 'ee-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(23.2, 31.2, -54.3, -49.5), tags: ['toilet'] },
+  { id: 'ws-machinery', name: 'Machinery Shop', nameHi: 'मशीनरी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(23.2, 38.6, -49.5, -43.7), synonyms: ['machine shop', 'lathe'] },
+  { id: 'ws-carpentry', name: 'Carpentry Shop', nameHi: 'बढ़ईगीरी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(23.2, 38.6, -43.7, -37.9), synonyms: ['wood'] },
+  { id: 'ee-hydraulics', name: 'Hydraulics / Fluid Mechanics Lab', nameHi: 'हाइड्रॉलिक्स / तरल यांत्रिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'workshops', category: 'lab', ...B(23.2, 38.6, -37.9, -32.1), synonyms: ['fluid', 'fm lab'] },
+  { id: 'ws-blacksmith', name: 'Blacksmith Shop', nameHi: 'लोहारी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -49.5, -45.15), synonyms: ['smithy', 'forging'] },
+  { id: 'ws-foundry', name: 'Foundry Shop', nameHi: 'ढलाई शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -45.15, -40.8), synonyms: ['casting'] },
+  { id: 'ws-welding', name: 'Welding Shop', nameHi: 'वेल्डिंग शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -40.8, -36.45) },
+  { id: 'ws-sheet', name: 'Sheet Moulding Shop', nameHi: 'शीट मोल्डिंग शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -36.45, -32.1), synonyms: ['sheet metal'] },
+  { id: 'ee-electronics', name: 'Electronics Lab', nameHi: 'इलेक्ट्रॉनिक्स प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(31.2, 38.6, -28, -18) },
+  { id: 'ee-cnc', name: 'CNC Lab', nameHi: 'सीएनसी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, -28, -18), synonyms: ['cnc'] },
+  { id: 'ee-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, -18, -14.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'ee-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
+  { id: 'ee-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'ee-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(31.2, 38.6, -18, -12.5), synonyms: ['hod', 'head of department'] },
+  { id: 'ee-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'academic', ...B(31.2, 38.6, -12.5, -6.5) },
+  { id: 'je-stair-g', name: 'Staircase (east junction)', nameHi: 'सीढ़ी (पूर्वी संगम)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(35, 38.6, -6.5, -1.5), tags: ['stair'] },
+  { id: 'je-lift-g', name: 'Lift (east)', nameHi: 'लिफ्ट (पूर्व)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(31.2, 35, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
+  { id: 'ee-lobby', name: 'Lobby (Electrical Engg.)', nameHi: 'लॉबी (विद्युत)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(42.2, 52.5, -5.35, 5.35), node: 'RW-LOB', qr: true, synonyms: ['east lobby'] },
+  { id: 'east-porch', name: 'East Porch (entrance)', nameHi: 'पूर्वी पोर्च (प्रवेश)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(52.5, 57.5, -4, 4), node: 'RW-PORCH', qr: true, noWalls: true, synonyms: ['east entrance', 'electrical entrance'] },
+  { id: 'ee-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 0, wing: 'E', dept: 'ee', category: 'admin', ...B(42.2, 49.6, 5.35, 10), synonyms: ['department office'] },
+  { id: 'ee-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, 10, 14), synonyms: ['faculty'] },
+  { id: 'ee-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, 14, 18), synonyms: ['faculty'] },
+  { id: 'ee-chem', name: 'Chemistry Lab', nameHi: 'रसायन विज्ञान प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, 18, 28), synonyms: ['chemistry'] },
+  { id: 'ee-physics', name: 'Physics Lab', nameHi: 'भौतिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, 28, 38), synonyms: ['physics'] },
+  { id: 'ee-thermo', name: 'Thermodynamics Lab', nameHi: 'ऊष्मागतिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, 39, 49.1), synonyms: ['thermal', 'heat engines'] },
+  { id: 'ee-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(42.2, 49.6, 49.1, 54.3), tags: ['stair'] },
+  { id: 'ee-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(31.2, 38.6, 1.5, 7.5) },
+  { id: 'ee-control', name: 'Control Systems Lab', nameHi: 'नियंत्रण प्रणाली प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(31.2, 38.6, 7.5, 17.5), synonyms: ['control'] },
+  { id: 'ee-machines', name: 'Electrical Machines Lab', nameHi: 'विद्युत मशीन प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(31.2, 38.6, 17.5, 37.6), synonyms: ['machines', 'motors'] },
+  { id: 'ee-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(31.2, 38.6, 37.6, 44.6), tags: ['toilet'] },
+
+  // ───────────── FIRST FLOOR · ADMINISTRATIVE BLOCK ─────────────
+  { id: 'ad-retiring-f', name: 'Retiring Room', nameHi: 'विश्राम कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -13.9, -20, -10.43) },
+  { id: 'ad-conference', name: 'Conference Hall', nameHi: 'सम्मेलन कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-13.9, 5.2, -20, -10.43), synonyms: ['meeting hall', 'conference'] },
+  { id: 'ad-store', name: 'Store', nameHi: 'भंडार कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(5.2, 10.1, -20, -10.43) },
+  { id: 'ad-pantry', name: 'Pantry', nameHi: 'पैंट्री', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(10.1, 15, -20, -10.43), synonyms: ['kitchen'] },
+  { id: 'ad-vip-f', name: 'VIP Waiting', nameHi: 'वीआईपी प्रतीक्षा', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(15, 19.9, -20, -10.43), synonyms: ['vip'] },
+  { id: 'ad-principal', name: "Principal's Room", nameHi: 'प्रधानाचार्य कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, -10.43, -4.5), synonyms: ['principal', 'director', 'head of institution', 'प्रधानाचार्य', 'प्रिंसिपल'] },
+  { id: 'ad-steno-f', name: 'Steno (Principal)', nameHi: 'आशुलिपिक (प्रधानाचार्य)', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, -4.5, -1.5), synonyms: ['pa to principal'] },
+  { id: 'ad-waiting', name: 'Waiting / Visitors Room', nameHi: 'प्रतीक्षा / आगंतुक कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -11.55, 1.5, 10.43), synonyms: ['visitors', 'guests'] },
+  { id: 'ad-stationery', name: 'Stationery Store & Reprography', nameHi: 'लेखन सामग्री भंडार एवं प्रतिलिपि', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, -10.43, -5.5), synonyms: ['xerox', 'photocopy', 'print', 'stationery'] },
+  { id: 'ad-sick', name: 'Sick Room', nameHi: 'चिकित्सा कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(11.55, 19.9, -5.5, -1.5), synonyms: ['medical', 'first aid', 'doctor', 'dispensary'] },
+  { id: 'ad-board', name: 'Board Room', nameHi: 'बोर्ड कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, 1.5, 10.43), synonyms: ['meeting'] },
+  { id: 'ad-wc-sw-f', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -15.5, 10.43, 16.2), tags: ['toilet'] },
+  { id: 'ad-counsel-f', name: 'Consultancy, Counselling & Guidance Cell', nameHi: 'परामर्श, काउंसलिंग एवं मार्गदर्शन प्रकोष्ठ', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-15.5, -9, 10.43, 16.2), synonyms: ['counselling', 'guidance'] },
+  { id: 'ad-mainstair-f', name: 'Main Staircase', nameHi: 'मुख्य सीढ़ी', floor: 1, wing: 'A', dept: 'admin', category: 'circulation', ...B(-9, -5.47, 10.43, 16.2), tags: ['stair'] },
+  { id: 'admin-lobby-f', name: 'First Floor Lobby (Admin)', nameHi: 'प्रथम तल लॉबी (प्रशासन)', floor: 1, wing: 'A', dept: 'admin', category: 'circulation', ...B(-5.47, 5.47, 10.43, 16.2), node: 'AD-ELOB', qr: true },
+  { id: 'ad-confidential', name: 'Confidential Room', nameHi: 'गोपनीय कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(5.47, 15.38, 10.43, 16.2), synonyms: ['exam cell', 'confidential'] },
+  { id: 'ad-wc-se-f', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(15.38, 19.9, 10.43, 16.2), tags: ['toilet'] },
+  { id: 'ad-terrace', name: 'Terrace (over main porch)', nameHi: 'छत (मुख्य पोर्च के ऊपर)', floor: 1, wing: 'A', dept: 'admin', category: 'terrace', ...B(-5, 5, 16.2, 26.7), node: 'AD-PORCH' },
+
+  // ───────────── FIRST FLOOR · WEST WING · COMPUTER SCIENCE & ENGG. ─────────────
+  { id: 'cs-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-57.5, -49.6, -54.3, -49.5), tags: ['stair'] },
+  { id: 'cs-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-31.2, -23.2, -54.3, -49.5), tags: ['toilet'] },
+  { id: 'cs-computer', name: 'Computer Centre', nameHi: 'कंप्यूटर केंद्र', floor: 1, wing: 'W', dept: 'cse', category: 'lab', ...B(-57.5, -42.2, -49.5, -32.1), synonyms: ['computer lab', 'computer center'] },
+  { id: 'cs-cyber', name: 'Cyber Café', nameHi: 'साइबर कैफ़े', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.6, -23.2, -49.5, -32.1), synonyms: ['internet', 'cyber cafe', 'wifi'] },
+  { id: 'cs-cr1', name: 'Classroom 1', nameHi: 'कक्षा 1', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, -28, -18), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-cr2', name: 'Classroom 2', nameHi: 'कक्षा 2', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.6, -31.2, -28, -18), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, -18, -14.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'cs-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
+  { id: 'cs-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'cs-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-38.6, -31.2, -18, -12.5), synonyms: ['hod', 'head of department'] },
+  { id: 'cs-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.6, -31.2, -12.5, -6.5) },
+  { id: 'jw-stair-f', name: 'Staircase (west junction)', nameHi: 'सीढ़ी (पश्चिमी संगम)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-38.6, -35, -6.5, -1.5), tags: ['stair'] },
+  { id: 'jw-lift-f', name: 'Lift (west)', nameHi: 'लिफ्ट (पश्चिम)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-35, -31.2, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
+  { id: 'cse-lobby', name: 'Lobby (CSE)', nameHi: 'लॉबी (कंप्यूटर विज्ञान)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-52.5, -42.2, -5.35, 5.35), node: 'LW-LOB', qr: true },
+  { id: 'cs-terrace', name: 'Terrace (over west porch)', nameHi: 'छत (पश्चिमी पोर्च के ऊपर)', floor: 1, wing: 'W', dept: 'cse', category: 'terrace', ...B(-57.5, -52.5, -4, 4), node: 'LW-PORCH' },
+  { id: 'cs-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 1, wing: 'W', dept: 'cse', category: 'admin', ...B(-49.6, -42.2, 5.35, 10), synonyms: ['department office'] },
+  { id: 'cs-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, 10, 14), synonyms: ['faculty'] },
+  { id: 'cs-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, 14, 18), synonyms: ['faculty'] },
+  { id: 'cs-cr3', name: 'Classroom 3', nameHi: 'कक्षा 3', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, 18, 28), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-cr4', name: 'Classroom 4', nameHi: 'कक्षा 4', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, 28, 38), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-cr5', name: 'Classroom 5', nameHi: 'कक्षा 5', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, 39.1, 49.1), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-49.6, -42.2, 49.1, 54.3), tags: ['stair'] },
+  { id: 'cs-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-38.6, -31.2, 1.5, 7.5) },
+  { id: 'cs-cr6', name: 'Classroom 6', nameHi: 'कक्षा 6', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.6, -31.2, 7.5, 17.5), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-boys', name: "Boys' Common Room", nameHi: 'छात्र कॉमन रूम', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.6, -31.2, 17.5, 27.5), synonyms: ['common room', 'boys room'] },
+  { id: 'cs-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.6, -31.2, 37.6, 44.6), tags: ['toilet'] },
+  { id: 'cs-sterrace', name: 'Terrace (south)', nameHi: 'छत (दक्षिण)', floor: 1, wing: 'W', dept: 'cse', category: 'terrace', ...B(-38.6, -31.2, 27.5, 37.6) },
+
+  // ───────────── FIRST FLOOR · EAST WING · MECHANICAL ENGG. ─────────────
+  { id: 'me-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(49.6, 57.5, -54.3, -49.5), tags: ['stair'] },
+  { id: 'me-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(23.2, 31.2, -54.3, -49.5), tags: ['toilet'] },
+  { id: 'me-drawing', name: 'Drawing Hall', nameHi: 'ड्रॉइंग हॉल', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(23.2, 38.6, -49.5, -39.5), synonyms: ['engineering drawing', 'graphics'] },
+  { id: 'me-cafeteria', name: 'Cafeteria', nameHi: 'कैफेटेरिया', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(23.2, 38.6, -39.5, -32.1), synonyms: ['canteen', 'food', 'mess', 'snacks', 'tea', 'coffee', 'कैंटीन'] },
+  { id: 'me-committee', name: 'Committee / Syndicate Room', nameHi: 'समिति / सिंडिकेट कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'admin', ...B(42.2, 57.5, -49.5, -32.1), synonyms: ['syndicate', 'committee', 'meeting'] },
+  { id: 'me-cr1', name: 'Classroom 1', nameHi: 'कक्षा 1', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(31.2, 38.6, -28, -18), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-cr2', name: 'Classroom 2', nameHi: 'कक्षा 2', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, -28, -18), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, -18, -14.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'me-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
+  { id: 'me-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'me-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(31.2, 38.6, -18, -12.5), synonyms: ['hod', 'head of department'] },
+  { id: 'me-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(31.2, 38.6, -12.5, -6.5) },
+  { id: 'je-stair-f', name: 'Staircase (east junction)', nameHi: 'सीढ़ी (पूर्वी संगम)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(35, 38.6, -6.5, -1.5), tags: ['stair'] },
+  { id: 'je-lift-f', name: 'Lift (east)', nameHi: 'लिफ्ट (पूर्व)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(31.2, 35, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
+  { id: 'me-lobby', name: 'Lobby (Mechanical)', nameHi: 'लॉबी (यांत्रिक)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(42.2, 52.5, -5.35, 5.35), node: 'RW-LOB', qr: true },
+  { id: 'me-terrace', name: 'Terrace (over east porch)', nameHi: 'छत (पूर्वी पोर्च के ऊपर)', floor: 1, wing: 'E', dept: 'me', category: 'terrace', ...B(52.5, 57.5, -4, 4), node: 'RW-PORCH' },
+  { id: 'me-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 1, wing: 'E', dept: 'me', category: 'admin', ...B(42.2, 49.6, 5.35, 10), synonyms: ['department office'] },
+  { id: 'me-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, 10, 14), synonyms: ['faculty'] },
+  { id: 'me-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, 14, 18), synonyms: ['faculty'] },
+  { id: 'me-cr3', name: 'Classroom 3', nameHi: 'कक्षा 3', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, 18, 28), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-cr4', name: 'Classroom 4', nameHi: 'कक्षा 4', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, 28, 38), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-cr5', name: 'Classroom 5', nameHi: 'कक्षा 5', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, 39, 49.1), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(42.2, 49.6, 49.1, 54.3), tags: ['stair'] },
+  { id: 'me-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(31.2, 38.6, 1.5, 7.5) },
+  { id: 'me-cr6', name: 'Classroom 6', nameHi: 'कक्षा 6', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(31.2, 38.6, 7.5, 17.5), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-girls', name: "Girls' Common Room", nameHi: 'छात्रा कॉमन रूम', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(31.2, 38.6, 17.5, 27.5), synonyms: ['common room', 'girls room', 'ladies'] },
+  { id: 'me-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(31.2, 38.6, 37.6, 44.6), tags: ['toilet'] },
+  { id: 'me-sterrace', name: 'Terrace (south)', nameHi: 'छत (दक्षिण)', floor: 1, wing: 'E', dept: 'me', category: 'terrace', ...B(31.2, 38.6, 27.5, 37.6) },
+];
+
+// Corridors (both floors). These draw as floor slabs only and are not searchable.
+const CORRIDORS = [
+  { key: 'ad-n',   wing: 'A', name: 'North corridor',            nameHi: 'उत्तरी गलियारा',          box: B(-11.55, 11.55, -10.43, -7.43) },
+  { key: 'ad-s',   wing: 'A', name: 'South corridor',            nameHi: 'दक्षिणी गलियारा',         box: B(-11.55, 11.55, 7.43, 10.43) },
+  { key: 'ad-w',   wing: 'A', name: 'West corridor',             nameHi: 'पश्चिमी गलियारा',         box: B(-11.55, -8.55, -7.43, 7.43) },
+  { key: 'ad-e',   wing: 'A', name: 'East corridor',             nameHi: 'पूर्वी गलियारा',          box: B(8.55, 11.55, -7.43, 7.43) },
+  { key: 'conn-w', wing: 'A', name: 'West connecting corridor',  nameHi: 'पश्चिमी संयोजक गलियारा', box: B(-42.2, -11.55, -1.5, 1.5) },
+  { key: 'conn-e', wing: 'A', name: 'East connecting corridor',  nameHi: 'पूर्वी संयोजक गलियारा',  box: B(11.55, 42.2, -1.5, 1.5) },
+  { key: 'spine-w', wing: 'W', name: 'West wing corridor',       nameHi: 'पश्चिमी विंग गलियारा',   box: B(-42.2, -38.6, -54.3, 54.3) },
+  { key: 'spine-e', wing: 'E', name: 'East wing corridor',       nameHi: 'पूर्वी विंग गलियारा',    box: B(38.6, 42.2, -54.3, 54.3) },
+];
+for (const c of CORRIDORS) for (const f of [0, 1])
+  ROOMS.push({ id: `cor-${c.key}-${f ? 'f' : 'g'}`, kind: 'corridor', floor: f, wing: c.wing, dept: 'admin', category: 'circulation', name: c.name, nameHi: c.nameHi, ...c.box });
+
+// Big floating labels for the wings (shown at every zoom level).
+const WING_LABELS = [
+  { floor: 0, x: -40.4, z: -60, en: 'West wing · Civil Engineering', hi: 'पश्चिमी विंग · सिविल अभियांत्रिकी' },
+  { floor: 0, x: 40.4,  z: -60, en: 'East wing · Electrical Engg. & Workshops', hi: 'पूर्वी विंग · विद्युत अभियांत्रिकी एवं कार्यशालाएँ' },
+  { floor: 0, x: 0,     z: -25, en: 'Central Administrative Block', hi: 'केंद्रीय प्रशासनिक खंड' },
+  { floor: 1, x: -40.4, z: -60, en: 'West wing · Computer Science & Engg.', hi: 'पश्चिमी विंग · कंप्यूटर विज्ञान' },
+  { floor: 1, x: 40.4,  z: -60, en: 'East wing · Mechanical Engineering', hi: 'पूर्वी विंग · यांत्रिक अभियांत्रिकी' },
+  { floor: 1, x: 0,     z: -25, en: 'Admin Block · First Floor', hi: 'प्रशासनिक खंड · प्रथम तल' },
+];
+
+/* NAVIGATION GRAPH
+   NAV_NODES: points on corridor centrelines (junctions, ends, lobbies, porches, ramps).
+     floors: which floors the node exists on (default both). The real node id gets the suffix
+     -G or -F, e.g. 'LW-C-G'.
+   NAV_EDGES: walkable links between nodes. area names the place for the text directions
+     (see AREAS). steps:true is skipped by "Accessible route"; ramp:true is step-free.
+     doors:false means rooms are never attached to this edge.
+   Doors are generated automatically: every room (except corridors) is linked to the nearest
+   point on a corridor edge of its floor. To force a room onto a specific node, give it node:'ID'.
+   VERTICALS: stairs/lifts linking the two floors (by room id). */
+const NAV_NODES = [
+  // admin corridor ring around the courtyard
+  { id: 'AD-NW', x: -10.05, z: -8.93 }, { id: 'AD-N', x: 0, z: -8.93 }, { id: 'AD-NE', x: 10.05, z: -8.93 },
+  { id: 'AD-W', x: -10.05, z: 0 }, { id: 'AD-E', x: 10.05, z: 0 },
+  { id: 'AD-SW', x: -10.05, z: 8.93 }, { id: 'AD-S', x: 0, z: 8.93 }, { id: 'AD-SE', x: 10.05, z: 8.93 },
+  { id: 'AD-ELOB', x: 0, z: 13.3 },
+  // main entrance: porch, verandah, approach path and the two curved ramps (ground only)
+  { id: 'AD-VER', x: 0, z: 17.7, floors: [0] }, { id: 'AD-VER-W', x: -7, z: 17.7, floors: [0] }, { id: 'AD-VER-E', x: 7, z: 17.7, floors: [0] },
+  { id: 'AD-PORCH', x: 0, z: 23 }, // ground: porch; first floor: terrace over the porch
+  { id: 'MAIN-ENT', x: 0, z: 30.5, floors: [0] },
+  { id: 'RAMP-W1', x: -3.4, z: 28.6, floors: [0] }, { id: 'RAMP-W2', x: -7.1, z: 26.3, floors: [0] }, { id: 'RAMP-W3', x: -9.4, z: 22.6, floors: [0] }, { id: 'RAMP-W4', x: -10, z: 18.9, floors: [0] },
+  { id: 'RAMP-E1', x: 3.4, z: 28.6, floors: [0] }, { id: 'RAMP-E2', x: 7.1, z: 26.3, floors: [0] }, { id: 'RAMP-E3', x: 9.4, z: 22.6, floors: [0] }, { id: 'RAMP-E4', x: 10, z: 18.9, floors: [0] },
+  // west wing
+  { id: 'JW-L', x: -33.1, z: 0 }, { id: 'JW-S', x: -36.8, z: 0 },
+  { id: 'LW-N', x: -40.4, z: -52 }, { id: 'LW-NS', x: -40.4, z: -30 }, { id: 'LW-C', x: -40.4, z: 0 }, { id: 'LW-S', x: -40.4, z: 52 },
+  { id: 'LW-LOB', x: -47.35, z: 0 }, { id: 'LW-PORCH', x: -55, z: 0 }, { id: 'W-ENT', x: -61, z: 0, floors: [0] },
+  // east wing
+  { id: 'JE-L', x: 33.1, z: 0 }, { id: 'JE-S', x: 36.8, z: 0 },
+  { id: 'RW-N', x: 40.4, z: -52 }, { id: 'RW-NS', x: 40.4, z: -30 }, { id: 'RW-C', x: 40.4, z: 0 }, { id: 'RW-S', x: 40.4, z: 52 },
+  { id: 'RW-LOB', x: 47.35, z: 0 }, { id: 'RW-PORCH', x: 55, z: 0 }, { id: 'E-ENT', x: 61, z: 0, floors: [0] },
+];
+const NAV_EDGES = [
+  { a: 'AD-NW', b: 'AD-N', area: 'cor-n' }, { a: 'AD-N', b: 'AD-NE', area: 'cor-n' },
+  { a: 'AD-NE', b: 'AD-E', area: 'cor-e' }, { a: 'AD-E', b: 'AD-SE', area: 'cor-e' },
+  { a: 'AD-SE', b: 'AD-S', area: 'cor-s' }, { a: 'AD-S', b: 'AD-SW', area: 'cor-s' },
+  { a: 'AD-SW', b: 'AD-W', area: 'cor-w' }, { a: 'AD-W', b: 'AD-NW', area: 'cor-w' },
+  { a: 'AD-S', b: 'AD-ELOB', area: 'elobby', floors: [0], doors: false },
+  { a: 'AD-S', b: 'AD-ELOB', area: 'flobby', floors: [1], doors: false },
+  { a: 'AD-ELOB', b: 'AD-VER', area: 'elobby', floors: [0], doors: false },
+  { a: 'AD-VER', b: 'AD-PORCH', area: 'steps', floors: [0], steps: true, doors: false },
+  { a: 'AD-PORCH', b: 'MAIN-ENT', area: 'porch', floors: [0], doors: false },
+  { a: 'AD-VER', b: 'AD-VER-W', area: 'verandah', floors: [0], doors: false },
+  { a: 'AD-VER', b: 'AD-VER-E', area: 'verandah', floors: [0], doors: false },
+  { a: 'AD-VER-W', b: 'RAMP-W4', area: 'ramp-w', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-W4', b: 'RAMP-W3', area: 'ramp-w', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-W3', b: 'RAMP-W2', area: 'ramp-w', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-W2', b: 'RAMP-W1', area: 'ramp-w', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-W1', b: 'MAIN-ENT', area: 'ramp-w', floors: [0], ramp: true, doors: false },
+  { a: 'AD-VER-E', b: 'RAMP-E4', area: 'ramp-e', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-E4', b: 'RAMP-E3', area: 'ramp-e', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-E3', b: 'RAMP-E2', area: 'ramp-e', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-E2', b: 'RAMP-E1', area: 'ramp-e', floors: [0], ramp: true, doors: false },
+  { a: 'RAMP-E1', b: 'MAIN-ENT', area: 'ramp-e', floors: [0], ramp: true, doors: false },
+  { a: 'AD-ELOB', b: 'AD-PORCH', area: 'terrace', floors: [1], doors: false },
+  // connectors admin ⇄ wings
+  { a: 'AD-W', b: 'JW-L', area: 'conn-w' }, { a: 'JW-L', b: 'JW-S', area: 'conn-w' }, { a: 'JW-S', b: 'LW-C', area: 'conn-w' },
+  { a: 'AD-E', b: 'JE-L', area: 'conn-e' }, { a: 'JE-L', b: 'JE-S', area: 'conn-e' }, { a: 'JE-S', b: 'RW-C', area: 'conn-e' },
+  // wing spines
+  { a: 'LW-N', b: 'LW-NS', area: 'spine-w' }, { a: 'LW-NS', b: 'LW-C', area: 'spine-w' }, { a: 'LW-C', b: 'LW-S', area: 'spine-w' },
+  { a: 'RW-N', b: 'RW-NS', area: 'spine-e' }, { a: 'RW-NS', b: 'RW-C', area: 'spine-e' }, { a: 'RW-C', b: 'RW-S', area: 'spine-e' },
+  // wing lobbies and porches
+  { a: 'LW-C', b: 'LW-LOB', area: 'lobby-w', doors: false },
+  { a: 'LW-LOB', b: 'LW-PORCH', area: 'porch-w', floors: [0], doors: false },
+  { a: 'LW-LOB', b: 'LW-PORCH', area: 'terrace', floors: [1], doors: false },
+  { a: 'LW-PORCH', b: 'W-ENT', area: 'steps-w', floors: [0], steps: true, doors: false },
+  { a: 'RW-C', b: 'RW-LOB', area: 'lobby-e', doors: false },
+  { a: 'RW-LOB', b: 'RW-PORCH', area: 'porch-e', floors: [0], doors: false },
+  { a: 'RW-LOB', b: 'RW-PORCH', area: 'terrace', floors: [1], doors: false },
+  { a: 'RW-PORCH', b: 'E-ENT', area: 'steps-e', floors: [0], steps: true, doors: false },
+];
+const VERTICALS = [
+  { a: 'cv-nstair', b: 'cs-nstair', type: 'stair' },
+  { a: 'jw-stair-g', b: 'jw-stair-f', type: 'stair' },
+  { a: 'jw-lift-g', b: 'jw-lift-f', type: 'lift' },
+  { a: 'cv-sstair', b: 'cs-sstair', type: 'stair' },
+  { a: 'ad-mainstair-g', b: 'ad-mainstair-f', type: 'stair' },
+  { a: 'ee-nstair', b: 'me-nstair', type: 'stair' },
+  { a: 'je-stair-g', b: 'je-stair-f', type: 'stair' },
+  { a: 'je-lift-g', b: 'je-lift-f', type: 'lift' },
+  { a: 'ee-sstair', b: 'me-sstair', type: 'stair' },
+];
+// Place names used in the text directions.
+const AREAS = {
+  porch: { en: 'the main porch', hi: 'मुख्य पोर्च' },
+  steps: { en: 'the entrance steps', hi: 'प्रवेश सीढ़ियाँ' },
+  verandah: { en: 'the entrance verandah', hi: 'प्रवेश बरामदा' },
+  elobby: { en: 'the Entrance Lobby', hi: 'प्रवेश लॉबी' },
+  flobby: { en: 'the first-floor lobby', hi: 'प्रथम तल लॉबी' },
+  terrace: { en: 'the terrace', hi: 'छत' },
+  'ramp-w': { en: 'the west ramp', hi: 'पश्चिमी रैंप' },
+  'ramp-e': { en: 'the east ramp', hi: 'पूर्वी रैंप' },
+  'cor-n': { en: 'the north corridor (admin block)', hi: 'उत्तरी गलियारा (प्रशासनिक खंड)' },
+  'cor-s': { en: 'the south corridor (admin block)', hi: 'दक्षिणी गलियारा (प्रशासनिक खंड)' },
+  'cor-w': { en: 'the west corridor (admin block)', hi: 'पश्चिमी गलियारा (प्रशासनिक खंड)' },
+  'cor-e': { en: 'the east corridor (admin block)', hi: 'पूर्वी गलियारा (प्रशासनिक खंड)' },
+  'conn-w': { en: 'the west connecting corridor', hi: 'पश्चिमी संयोजक गलियारा' },
+  'conn-e': { en: 'the east connecting corridor', hi: 'पूर्वी संयोजक गलियारा' },
+  'spine-w': { en: 'the west wing corridor', hi: 'पश्चिमी विंग गलियारा' },
+  'spine-e': { en: 'the east wing corridor', hi: 'पूर्वी विंग गलियारा' },
+  'lobby-w': { en: 'the west wing lobby', hi: 'पश्चिमी विंग लॉबी' },
+  'lobby-e': { en: 'the east wing lobby', hi: 'पूर्वी विंग लॉबी' },
+  'porch-w': { en: 'the west porch', hi: 'पश्चिमी पोर्च' },
+  'porch-e': { en: 'the east porch', hi: 'पूर्वी पोर्च' },
+  'steps-w': { en: 'the west porch steps', hi: 'पश्चिमी पोर्च की सीढ़ियाँ' },
+  'steps-e': { en: 'the east porch steps', hi: 'पूर्वी पोर्च की सीढ़ियाँ' },
+  door: { en: 'the door', hi: 'द्वार' },
+};
+// Search words that map to other words (all lower case).
+const SEARCH_SYNONYMS = {
+  canteen: 'cafeteria', mess: 'cafeteria', food: 'cafeteria', cafe: 'cafeteria', tea: 'cafeteria', coffee: 'cafeteria', snacks: 'cafeteria', 'कैंटीन': 'cafeteria',
+  washroom: 'toilet', restroom: 'toilet', bathroom: 'toilet', loo: 'toilet', wc: 'toilet', toilets: 'toilet', urinal: 'toilet', 'शौचालय': 'toilet',
+  elevator: 'lift', 'लिफ्ट': 'lift',
+  director: 'principal', 'प्रधानाचार्य': 'principal', 'प्रिंसिपल': 'principal',
+  tnp: 'placement', tpo: 'placement', jobs: 'placement', internship: 'placement', recruitment: 'placement',
+  admission: 'office', admissions: 'office', enquiry: 'office', inquiry: 'office', reception: 'office',
+  fees: 'accounts', fee: 'accounts', salary: 'accounts', account: 'accounts',
+  head: 'hod', cse: 'computer', cs: 'computer', it: 'computer', ee: 'electrical', eee: 'electrical', mech: 'mechanical', me: 'mechanical', ce: 'civil',
+  laboratory: 'lab', books: 'library', 'पुस्तकालय': 'library', meeting: 'conference', medical: 'sick', doctor: 'sick',
+  xerox: 'reprography', photocopy: 'reprography', class: 'classroom', lecture: 'classroom',
+  stairs: 'staircase', stair: 'staircase', gate: 'entrance', exit: 'entrance',
+  counseling: 'counselling', guidance: 'counselling',
+};
+const QUICK_CHIPS = [
+  { en: 'Main Entrance', hi: 'मुख्य प्रवेश', go: 'main-entrance' },
+  { en: 'Principal', hi: 'प्रधानाचार्य', go: 'ad-principal' },
+  { en: 'Accounts', hi: 'लेखा', go: 'ad-accounts' },
+  { en: 'Office', hi: 'कार्यालय', go: 'ad-office-s' },
+  { en: 'Library', hi: 'पुस्तकालय', go: 'cv-library' },
+  { en: 'Placement Cell', hi: 'प्लेसमेंट सेल', go: 'ad-tp' },
+  { en: 'Cafeteria', hi: 'कैफेटेरिया', go: 'me-cafeteria' },
+  { en: 'Toilets', hi: 'शौचालय', go: '@toilet' },
+  { en: 'Lift', hi: 'लिफ्ट', go: '@lift' },
+];
+/* ================================ END OF DATA ================================ */
+
+/* ------------------------------- i18n ------------------------------- */
+const I18N = {
+  en: {
+    title: 'REC Gonda – Campus Navigator', subtitle: 'Main Building · Rajkiya Engineering College',
+    searchPh: 'Search rooms, labs, offices…', both: 'Both', view3d: '3D View', viewGyro: 'Gyro View',
+    top: 'Top view', reset: 'Reset', accessible: 'Accessible route',
+    footer: 'Layout based on architectural drawings; positions approximate.',
+    legend: 'Legend', gyroOnlyPhones: 'Available on phones/tablets',
+    gyroTitle: 'Move your phone to look around the building',
+    gyroBody: 'Tilt your phone to orbit the 3D model. In Heading-up mode the model turns with your compass so it lines up with the real building. Pinch to zoom, and drag at any time to look around yourself.',
+    enableMotion: 'Enable motion', cancel: 'Cancel', motionDenied: 'Motion access was denied, so you are back in 3D View.',
+    noMotion: 'This device sent no motion data, so you are back in 3D View.',
+    needHttps: 'Gyro View needs a secure (https://) page.',
+    headingUp: 'Heading-up', northUp: 'North-up', recalibrate: 'Recalibrate', recalibrated: 'Recalibrated',
+    fig8: 'Compass accuracy is low: move your phone in a figure-8',
+    noCompass: 'No compass on this device, so the view stays North-up.',
+    turnLeft: 'Turn left', turnRight: 'Turn right', straight: 'Go straight', turnAround: 'Turn around',
+    stairsUpIcon: 'Take the stairs', liftIcon: 'Take the lift', arrived: 'You have arrived',
+    needCompass: 'A compass is needed for turn arrows',
+    steps: 'Steps', stepsOff: 'Step counter: off', stepsEst: 'Steps (estimate)', stepsSync: 'Tap a room to re-sync your position.',
+    walk: 'Walk-through', clearRoute: 'Clear route', navigate: 'Navigate here', startHere: 'Start from here',
+    from: 'From', to: 'To', youAreHere: 'You are here', destination: 'Destination',
+    chooseDest: 'Search, tap a room, or use a quick chip to get directions.',
+    noRoute: 'No route found.', noAccessible: 'No step-free route found from this starting point. Try starting from the Main Entrance.',
+    nearestToilet: 'Nearest toilet', nearestLift: 'Nearest lift', nearestHint: 'Closest by walking distance from your start',
+    ground: 'Ground Floor', first: 'First Floor', floor: 'Floor', wing: 'Wing', dept: 'Department', size: 'Size',
+    qrTitle: 'QR poster links', qrBody: 'Print these and put them up at each entrance and lobby. Scanning one opens the navigator with that spot as the starting point.',
+    print: 'Print', close: 'Close', copyLink: 'Copy QR link', copied: 'Link copied', qrFail: 'Could not load the QR library. Here are the links.',
+    unknownFrom: 'Unknown start point in the link. Using the Main Entrance.',
+    walkSpeed: 'Playing at 2.5× walking speed', accessibleOn: 'Accessible route: lifts and ramps only',
+    stepFreeNote: 'Step-free: uses lifts and ramps only.',
+    summary: '{d} m · about {t} on foot', min: 'min', sec: 's',
+    dStart: 'Start at {from} ({floor}).', dHead: 'Head {dir} along {name} ({d} m).',
+    dStraight: 'Continue straight along {name} ({d} m).', dLeft: 'Turn left onto {name} ({d} m).',
+    dRight: 'Turn right onto {name} ({d} m).', dAround: 'Turn around and follow {name} ({d} m).',
+    dStairs: 'Take the stairs {dir} to the {floor}.', dLift: 'Take the lift {dir} to the {floor}.',
+    up: 'up', down: 'down',
+    dArriveL: 'Arrive at {to}. It is on your left.', dArriveR: 'Arrive at {to}. It is on your right.', dArriveA: 'Arrive at {to}, straight ahead.',
+    dirs: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
+    debugOn: 'Debug overlay on', groupEntrances: 'Entrances & lobbies', groupAll: 'All rooms',
+  },
+  hi: {
+    title: 'आरईसी गोंडा – कैंपस नेविगेटर', subtitle: 'मुख्य भवन · राजकीय इंजीनियरिंग कॉलेज',
+    searchPh: 'कक्ष, प्रयोगशाला, कार्यालय खोजें…', both: 'दोनों', view3d: '3D दृश्य', viewGyro: 'जायरो दृश्य',
+    top: 'ऊपरी दृश्य', reset: 'रीसेट', accessible: 'सुगम्य मार्ग',
+    footer: 'लेआउट वास्तु चित्रों पर आधारित है; स्थितियाँ अनुमानित हैं।',
+    legend: 'संकेत', gyroOnlyPhones: 'केवल फ़ोन/टैबलेट पर उपलब्ध',
+    gyroTitle: 'भवन को चारों ओर देखने के लिए अपना फ़ोन घुमाएँ',
+    gyroBody: '3D मॉडल को घुमाने के लिए फ़ोन झुकाएँ। दिशा-ऊपर मोड में मॉडल आपके कंपास के साथ घूमता है ताकि वह असली भवन से मेल खाए। ज़ूम के लिए दो उँगलियों से पिंच करें, और कभी भी खींचकर स्वयं देखें।',
+    enableMotion: 'मोशन चालू करें', cancel: 'रद्द करें', motionDenied: 'मोशन अनुमति नहीं मिली, इसलिए 3D दृश्य पर वापस।',
+    noMotion: 'इस डिवाइस से मोशन डेटा नहीं मिला, इसलिए 3D दृश्य पर वापस।',
+    needHttps: 'जायरो दृश्य के लिए सुरक्षित (https://) पेज आवश्यक है।',
+    headingUp: 'दिशा-ऊपर', northUp: 'उत्तर-ऊपर', recalibrate: 'पुनः अंशांकन', recalibrated: 'अंशांकन हो गया',
+    fig8: 'कंपास सटीकता कम है: फ़ोन को 8 के आकार में घुमाएँ',
+    noCompass: 'इस डिवाइस में कंपास नहीं है, इसलिए दृश्य उत्तर-ऊपर रहेगा।',
+    turnLeft: 'बाएँ मुड़ें', turnRight: 'दाएँ मुड़ें', straight: 'सीधे चलें', turnAround: 'पीछे मुड़ें',
+    stairsUpIcon: 'सीढ़ियों का उपयोग करें', liftIcon: 'लिफ्ट का उपयोग करें', arrived: 'आप पहुँच गए',
+    needCompass: 'मोड़ के तीरों के लिए कंपास आवश्यक है',
+    steps: 'कदम', stepsOff: 'कदम गणक: बंद', stepsEst: 'कदम (अनुमान)', stepsSync: 'अपनी स्थिति सही करने के लिए किसी कक्ष पर टैप करें।',
+    walk: 'वॉक-थ्रू', clearRoute: 'मार्ग हटाएँ', navigate: 'यहाँ जाएँ', startHere: 'यहाँ से शुरू करें',
+    from: 'से', to: 'तक', youAreHere: 'आप यहाँ हैं', destination: 'गंतव्य',
+    chooseDest: 'दिशा-निर्देश के लिए खोजें, किसी कक्ष पर टैप करें, या त्वरित बटन चुनें।',
+    noRoute: 'कोई मार्ग नहीं मिला।', noAccessible: 'इस प्रारंभ बिंदु से बिना सीढ़ी का मार्ग नहीं मिला। मुख्य प्रवेश से शुरू करके देखें।',
+    nearestToilet: 'निकटतम शौचालय', nearestLift: 'निकटतम लिफ्ट', nearestHint: 'आपके प्रारंभ बिंदु से पैदल दूरी के अनुसार सबसे पास',
+    ground: 'भूतल', first: 'प्रथम तल', floor: 'तल', wing: 'विंग', dept: 'विभाग', size: 'माप',
+    qrTitle: 'क्यूआर पोस्टर लिंक', qrBody: 'इन्हें प्रिंट करके हर प्रवेश और लॉबी में लगाएँ। स्कैन करने पर नेविगेटर उसी स्थान को प्रारंभ बिंदु मानकर खुलेगा।',
+    print: 'प्रिंट', close: 'बंद करें', copyLink: 'क्यूआर लिंक कॉपी करें', copied: 'लिंक कॉपी हो गया', qrFail: 'क्यूआर लाइब्रेरी लोड नहीं हुई। लिंक नीचे हैं।',
+    unknownFrom: 'लिंक में प्रारंभ बिंदु अज्ञात है। मुख्य प्रवेश का उपयोग हो रहा है।',
+    walkSpeed: 'पैदल गति से 2.5 गुना तेज़', accessibleOn: 'सुगम्य मार्ग: केवल लिफ्ट और रैंप',
+    stepFreeNote: 'बिना सीढ़ी: केवल लिफ्ट और रैंप।',
+    summary: '{d} मी. · लगभग {t} पैदल', min: 'मिनट', sec: 'सेकंड',
+    dStart: '{from} ({floor}) से शुरू करें।', dHead: '{name} पर {dir} की ओर चलें ({d} मी.)।',
+    dStraight: '{name} पर सीधे चलते रहें ({d} मी.)।', dLeft: 'बाएँ मुड़कर {name} पर चलें ({d} मी.)।',
+    dRight: 'दाएँ मुड़कर {name} पर चलें ({d} मी.)।', dAround: 'पीछे मुड़कर {name} पर चलें ({d} मी.)।',
+    dStairs: 'सीढ़ियों से {dir} {floor} पर जाएँ।', dLift: 'लिफ्ट से {dir} {floor} पर जाएँ।',
+    up: 'ऊपर', down: 'नीचे',
+    dArriveL: '{to} पर पहुँचें। यह आपके बाएँ ओर है।', dArriveR: '{to} पर पहुँचें। यह आपके दाएँ ओर है।', dArriveA: '{to} पर पहुँचें, ठीक सामने।',
+    dirs: ['उत्तर', 'उत्तर-पूर्व', 'पूर्व', 'दक्षिण-पूर्व', 'दक्षिण', 'दक्षिण-पश्चिम', 'पश्चिम', 'उत्तर-पश्चिम'],
+    debugOn: 'डीबग ओवरले चालू', groupEntrances: 'प्रवेश एवं लॉबी', groupAll: 'सभी कक्ष',
+  },
+};
+
+/* ------------------------------- utilities ------------------------------- */
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const angDiff = (a, b) => ((b - a + 540) % 360) - 180;          // signed, from a to b, in (−180,180]
+const bearingOf = (x1, z1, x2, z2) => (Math.atan2(x2 - x1, -(z2 - z1)) * R2D + 360) % 360; // 0 = north, clockwise
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v[k] ?? ''));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('recnav.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('recnav.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
+};
+const FLOOR_H = 4, EXPLODE = 6, WALL_H = 3.4, SLAB_T = 0.25, WALL_T = 0.18, ROUTE_LIFT = 0.55;
+
+const state = {
+  lang: LS.get('lang', 'en'),
+  floorMode: 'G',
+  viewMode: 'orbit',
+  headingUp: LS.get('headingUp', true),
+  accessible: false,
+  fromId: 'main-entrance',
+  toId: null,
+  selectedId: null,
+  route: null,
+  yahDist: 0,
+  stepCount: 0,
+  stepOn: false,
+  debug: false,
+};
+const t = (k) => (I18N[state.lang][k] ?? I18N.en[k] ?? k);
+const roomById = new Map(ROOMS.map((r) => [r.id, r]));
+const rn = (r) => (state.lang === 'hi' ? r.nameHi : r.name);
+const floorName = (f) => t(f === 0 ? 'ground' : 'first');
+const deptName = (r) => DEPTS[r.dept]?.[state.lang] ?? '';
+const wingName = (r) => WINGS[r.wing]?.[state.lang] ?? '';
+const isMobile = () => matchMedia('(max-width: 899px)').matches;
+function floorY(f) { return f === 0 ? 0 : (state.floorMode === 'Both' ? FLOOR_H + EXPLODE : FLOOR_H); }
+function floorVisible(f) { return f === 0 ? state.floorMode !== 'F' : state.floorMode !== 'G'; }
+function fmtTime(s) { return s < 60 ? `${Math.max(5, Math.round(s / 5) * 5)} ${t('sec')}` : `${Math.round(s / 60)} ${t('min')}`; }
+
+let toastTimer = 0;
+function toast(msg, ms = 2800) {
+  const el = $('toast'); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+/* ------------------------------- renderer & scene ------------------------------- */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.id = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#e9eff6');
+scene.fog = new THREE.Fog('#e9eff6', 320, 950);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.2, 2500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.06;   // never below the ground
+controls.minDistance = 6;
+controls.maxDistance = 750;
+controls.screenSpacePanning = false;            // pan across the ground plane
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xaebba0, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(80, 160, 60);
+scene.add(sun);
+
+/* ---- ground, paths, ramps, steps ---- */
+function colored(geo, hex) {
+  const c = new THREE.Color(hex); const n = geo.attributes.position.count; const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  if (geo.attributes.uv) geo.deleteAttribute('uv');
+  return geo;
+}
+function box(w, h, d, x, y, z, hex) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return colored(g, hex); }
+{
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: '#dbe6d2' }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground);
+  const PATH = '#cbc4b4', RAMP = '#b4bfcd', STEP = '#a9b3c0';
+  const parts = [
+    box(6, 0.04, 100, 0, 0.02, 80, PATH),            // main approach (south)
+    box(26, 0.04, 6, 0, 0.02, 33, PATH),             // drive in front of the porch
+    box(70, 0.04, 4, -95, 0.02, 0, PATH),            // west approach
+    box(70, 0.04, 4, 95, 0.02, 0, PATH),             // east approach
+    box(160, 0.04, 5, 0, 0.02, -62, PATH),           // service road north of the wings
+  ];
+  // steps: main verandah, west porch, east porch
+  for (let i = 0; i < 3; i++) {
+    parts.push(box(10, 0.15 * (i + 1), 0.4, 0, 0.075 * (i + 1), 19.0 + i * 0.4, STEP));
+    parts.push(box(0.4, 0.15 * (i + 1), 8, -57.3 - i * 0.4, 0.075 * (i + 1), 0, STEP));
+    parts.push(box(0.4, 0.15 * (i + 1), 8, 57.3 + i * 0.4, 0.075 * (i + 1), 0, STEP));
+  }
+  // curved 1:10 ramps sweeping around the main porch (centre 0,19.2; r ≈ 10 m)
+  for (const side of [-1, 1]) {
+    const g = new THREE.RingGeometry(9.1, 10.9, 24, 1, side < 0 ? 175 * D2R : 290 * D2R, 75 * D2R);
+    g.rotateX(-Math.PI / 2); g.translate(0, 0.12, 19.2); parts.push(colored(g, RAMP));
+  }
+  // workshop ramps on the outer faces of the east-wing north block
+  for (const z of [-46.6, -40.8, -35]) parts.push(box(3.2, 0.25, 3, 21.6, 0.12, z, RAMP));
+  for (const z of [-47.3, -43, -38.6, -34.3]) parts.push(box(3.2, 0.25, 2.8, 59.1, 0.12, z, RAMP));
+  const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  scene.add(m);
+}
+
+/* ---- rooms: one merged mesh per floor for slabs, walls and edges ---- */
+const floors = [0, 1].map(() => ({ group: new THREE.Group(), slabs: null, walls: null, edges: null, labels: [] }));
+floors.forEach((f) => scene.add(f.group));
+const slabMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false });
+const edgeMat = new THREE.LineBasicMaterial({ color: '#1b2c4a', transparent: true, opacity: 0.35 });
+function buildFloors() {
+  const white = new THREE.Color('#ffffff');
+  for (const f of [0, 1]) {
+    const slabs = [], walls = [], lines = [];
+    for (const r of ROOMS) {
+      if (r.floor !== f) continue;
+      const col = new THREE.Color(CATEGORIES[r.category].color);
+      const isCor = r.kind === 'corridor';
+      const slabHex = isCor ? '#d3dae4' : '#' + col.clone().lerp(white, 0.12).getHexString();
+      slabs.push(box(r.w - 0.06, SLAB_T, r.d - 0.06, r.x, SLAB_T / 2, r.z, slabHex));
+      if (isCor || r.noWalls || r.category === 'open') continue;
+      const h = r.category === 'terrace' ? 0.9 : WALL_H;
+      const wHex = '#' + col.clone().lerp(white, 0.3).getHexString();
+      const y = SLAB_T + h / 2;
+      const x0 = r.x - r.w / 2 + 0.04, x1 = r.x + r.w / 2 - 0.04, z0 = r.z - r.d / 2 + 0.04, z1 = r.z + r.d / 2 - 0.04;
+      const W = x1 - x0, Dd = z1 - z0;
+      walls.push(box(W, h, WALL_T, r.x, y, z0 + WALL_T / 2, wHex), box(W, h, WALL_T, r.x, y, z1 - WALL_T / 2, wHex),
+        box(WALL_T, h, Dd - 2 * WALL_T, x0 + WALL_T / 2, y, r.z, wHex), box(WALL_T, h, Dd - 2 * WALL_T, x1 - WALL_T / 2, y, r.z, wHex));
+      const yt = SLAB_T + h;
+      lines.push(x0, yt, z0, x1, yt, z0, x1, yt, z0, x1, yt, z1, x1, yt, z1, x0, yt, z1, x0, yt, z1, x0, yt, z0);
+      for (const [px, pz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) lines.push(px, SLAB_T, pz, px, yt, pz);
+    }
+    if (f === 0) { // a few trees in the courtyard
+      for (const [tx, tz] of [[-5, -4], [5, -4], [-5, 4], [5, 4]]) {
+        slabs.push(box(0.35, 2, 0.35, tx, 1.2, tz, '#7a5a3a'));
+        const c = new THREE.ConeGeometry(1.6, 3.2, 8); c.translate(tx, 3.6, tz); slabs.push(colored(c, '#3f8f3a'));
+      }
+    }
+    const F = floors[f];
+    F.slabs = new THREE.Mesh(mergeGeometries(slabs), slabMat);
+    F.walls = new THREE.Mesh(mergeGeometries(walls), wallMat);
+    F.walls.renderOrder = 1;
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+    F.edges = new THREE.LineSegments(lg, edgeMat);
+    F.group.add(F.slabs, F.walls, F.edges);
+  }
+}
+buildFloors();
+
+/* ---- labels ---- */
+const labels = []; // {obj, el, room?, wing?, big, floor}
+function makeLabel(text, cls) { const el = document.createElement('div'); el.className = 'lbl ' + cls; el.textContent = text; return el; }
+for (const r of ROOMS) {
+  if (r.kind === 'corridor') continue;
+  const big = r.w * r.d >= 100;
+  const el = makeLabel(r.name, big ? 'big' : '');
+  const obj = new CSS2DObject(el); obj.position.set(r.x, WALL_H + 0.8, r.z);
+  floors[r.floor].group.add(obj);
+  labels.push({ obj, el, room: r, big, floor: r.floor, vis: true });
+}
+for (const w of WING_LABELS) {
+  const el = makeLabel(w.en, 'wing');
+  const obj = new CSS2DObject(el); obj.position.set(w.x, WALL_H + 5, w.z);
+  floors[w.floor].group.add(obj);
+  labels.push({ obj, el, wingLabel: w, big: true, floor: w.floor, vis: true });
+}
+function refreshLabelText() {
+  for (const L of labels) L.el.textContent = L.room ? rn(L.room) : L.wingLabel[state.lang];
+}
+const _lp = new THREE.Vector3();
+function updateLabelVisibility() {
+  const walking = Walk.active;
+  for (const L of labels) {
+    let vis = floorVisible(L.floor);
+    if (vis) {
+      L.obj.getWorldPosition(_lp);
+      const d = camera.position.distanceTo(_lp);
+      if (L.wingLabel) vis = !walking && !(state.floorMode === 'Both' && L.floor === 0);
+      else if (walking) vis = d < 22;
+      else if (!L.big) vis = state.floorMode !== 'Both' && d < 60;
+      else vis = d < (state.floorMode === 'Both' ? 200 : 320);
+      if (L.room && (L.room.id === state.selectedId || L.room.id === state.toId) && !walking) vis = floorVisible(L.floor);
+    }
+    if (vis !== L.vis) { L.obj.visible = vis; L.vis = vis; }
+  }
+}
+
+/* ---- exploded-view connectors for stairs and lifts ---- */
+const vertGroup = new THREE.Group(); scene.add(vertGroup);
+function buildVerticalLines() {
+  vertGroup.clear();
+  if (state.floorMode !== 'Both') return;
+  for (const v of VERTICALS) {
+    const a = roomById.get(v.a); if (!a) continue;
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x, SLAB_T, a.z), new THREE.Vector3(a.x, floorY(1) + SLAB_T, a.z)]);
+    const line = new THREE.Line(g, new THREE.LineDashedMaterial({ color: v.type === 'lift' ? '#2563eb' : '#475569', dashSize: 0.6, gapSize: 0.4 }));
+    line.computeLineDistances(); vertGroup.add(line);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.1, 12), new THREE.MeshBasicMaterial({ color: v.type === 'lift' ? '#2563eb' : '#475569' }));
+    cap.position.set(a.x, floorY(1) + SLAB_T + 0.05, a.z); vertGroup.add(cap);
+  }
+}
+
+/* ---- selection / hover highlight ---- */
+function makeHighlight(color, opacity) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color }));
+  g.add(m, e); g.visible = false; g.renderOrder = 2; scene.add(g); return g;
+}
+const selHL = makeHighlight('#f08c2e', 0.3);
+const hovHL = makeHighlight('#ffffff', 0.22);
+function placeHighlight(hl, r) {
+  if (!r || !floorVisible(r.floor)) { hl.visible = false; return; }
+  const h = r.category === 'terrace' || r.noWalls || r.category === 'open' ? 1.2 : WALL_H + SLAB_T;
+  hl.scale.set(r.w + 0.3, h + 0.2, r.d + 0.3);
+  hl.position.set(r.x, floorY(r.floor) + h / 2, r.z);
+  hl.visible = true;
+}
+
+/* ---- pins: "You are here" and destination ---- */
+function makePin(color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.35 });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.4, 16), mat); cone.rotation.x = Math.PI; cone.position.y = 1.5;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 14), mat); ball.position.y = 3.1;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.5, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.32;
+  g.add(cone, ball, ring); g.userData.ring = ring; scene.add(g); return g;
+}
+const yahPin = makePin('#e11d48');
+const yahLabelEl = makeLabel('You are here', 'yah');
+const yahLabel = new CSS2DObject(yahLabelEl); yahLabel.position.y = 5.2; yahPin.add(yahLabel);
+const destPin = makePin('#f08c2e'); destPin.visible = false;
+
+/* ------------------------------- navigation graph ------------------------------- */
+const SUF = ['-G', '-F'];
+const NAV = buildNav();
+function buildNav() {
+  const nodes = new Map(), adj = new Map(), roomNode = new Map(), segs = [];
+  const addNode = (id, x, z, floor, extra = {}) => { nodes.set(id, { id, x, z, floor, ...extra }); adj.set(id, []); };
+  const dist = (a, b) => { const A = nodes.get(a), Bn = nodes.get(b); return Math.hypot(A.x - Bn.x, A.z - Bn.z); };
+  const link = (a, b, props) => {
+    const cost = dist(a, b) + (props.steps ? 3 : 0);
+    adj.get(a).push({ to: b, cost, props }); adj.get(b).push({ to: a, cost, props });
+  };
+  for (const n of NAV_NODES) for (const f of (n.floors || [0, 1])) addNode(n.id + SUF[f], n.x, n.z, f);
+  for (const e of NAV_EDGES) for (const f of (e.floors || [0, 1])) {
+    const a = e.a + SUF[f], b = e.b + SUF[f];
+    if (!nodes.has(a) || !nodes.has(b)) { console.warn('NAV edge skipped', a, b); continue; }
+    segs.push({ a, b, floor: f, props: { area: e.area, steps: !!e.steps, ramp: !!e.ramp }, doors: e.doors !== false, splits: [] });
+  }
+  for (const r of ROOMS) {
+    if (r.kind === 'corridor') continue;
+    if (r.node) {
+      const id = r.node + SUF[r.floor];
+      if (nodes.has(id)) { roomNode.set(r.id, id); continue; }
+      console.warn('Room node missing', r.id, id);
+    }
+    const id = 'R:' + r.id; addNode(id, r.x, r.z, r.floor, { room: r.id }); roomNode.set(r.id, id);
+    let best = null;
+    for (const s of segs) {
+      if (s.floor !== r.floor || !s.doors) continue;
+      const A = nodes.get(s.a), Bn = nodes.get(s.b);
+      const dx = Bn.x - A.x, dz = Bn.z - A.z, L2 = dx * dx + dz * dz;
+      const tt = L2 ? clamp(((r.x - A.x) * dx + (r.z - A.z) * dz) / L2, 0, 1) : 0;
+      const px = A.x + dx * tt, pz = A.z + dz * tt, d = Math.hypot(r.x - px, r.z - pz);
+      if (!best || d < best.d) best = { s, t: tt, x: px, z: pz, d };
+    }
+    if (best) best.s.splits.push({ t: best.t, x: best.x, z: best.z, room: id });
+  }
+  let pc = 0;
+  for (const s of segs) {
+    s.splits.sort((p, q) => p.t - q.t);
+    let prev = s.a;
+    for (const sp of s.splits) {
+      const pid = 'P' + (pc++) + SUF[s.floor]; addNode(pid, sp.x, sp.z, s.floor);
+      link(prev, pid, s.props); link(pid, sp.room, { area: 'door' }); prev = pid;
+    }
+    link(prev, s.b, s.props);
+  }
+  for (const v of VERTICALS) {
+    const a = roomNode.get(v.a), b = roomNode.get(v.b);
+    if (!a || !b) { console.warn('Vertical link skipped', v); continue; }
+    const cost = v.type === 'lift' ? 14 : 10;
+    adj.get(a).push({ to: b, cost, props: { vertical: true, type: v.type } });
+    adj.get(b).push({ to: a, cost, props: { vertical: true, type: v.type } });
+  }
+  return { nodes, adj, roomNode };
+}
+class MinHeap {
+  constructor() { this.a = []; }
+  get size() { return this.a.length; }
+  push(id, p) {
+    const a = this.a; a.push([p, id]); let i = a.length - 1;
+    while (i > 0) { const j = (i - 1) >> 1; if (a[j][0] <= a[i][0]) break; [a[i], a[j]] = [a[j], a[i]]; i = j; }
+  }
+  pop() {
+    const a = this.a, top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last; let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1; let m = i;
+        if (l < a.length && a[l][0] < a[m][0]) m = l;
+        if (r < a.length && a[r][0] < a[m][0]) m = r;
+        if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; i = m;
+      }
+    }
+    return top[1];
+  }
+}
+const edgeAllowed = (e, accessible) => !(accessible && (e.props.steps || e.props.type === 'stair'));
+// A* over the nav graph. Returns {ids, edges} or null.
+function astar(start, goal, accessible) {
+  const N = NAV.nodes, G = N.get(goal);
+  if (!N.has(start) || !G) return null;
+  const h = (id) => { const n = N.get(id); return Math.hypot(n.x - G.x, n.z - G.z, (n.floor - G.floor) * FLOOR_H); };
+  const g = new Map([[start, 0]]), came = new Map(), closed = new Set(), open = new MinHeap();
+  open.push(start, h(start));
+  while (open.size) {
+    const cur = open.pop();
+    if (cur === goal) {
+      const ids = [cur], edges = [null]; let c = cur;
+      while (came.has(c)) { const p = came.get(c); ids.unshift(p.from); edges.unshift(null); edges[1] = p.edge; c = p.from; }
+      return { ids, edges };
+    }
+    if (closed.has(cur)) continue; closed.add(cur);
+    for (const e of NAV.adj.get(cur)) {
+      if (!edgeAllowed(e, accessible)) continue;
+      const ng = g.get(cur) + e.cost;
+      if (ng < (g.get(e.to) ?? Infinity)) { g.set(e.to, ng); came.set(e.to, { from: cur, edge: e }); open.push(e.to, ng + h(e.to)); }
+    }
+  }
+  return null;
+}
+// Dijkstra from a start node to the closest room carrying the tag (e.g. 'toilet', 'lift').
+function nearestTagged(fromRoomId, tag, accessible) {
+  const targets = new Map();
+  for (const r of ROOMS) if (r.tags?.includes(tag)) targets.set(NAV.roomNode.get(r.id), r.id);
+  const start = NAV.roomNode.get(fromRoomId);
+  const g = new Map([[start, 0]]), closed = new Set(), open = new MinHeap(); open.push(start, 0);
+  while (open.size) {
+    const cur = open.pop();
+    if (closed.has(cur)) continue; closed.add(cur);
+    if (targets.has(cur) && cur !== start) return targets.get(cur);
+    for (const e of NAV.adj.get(cur)) {
+      if (!edgeAllowed(e, accessible)) continue;
+      const ng = g.get(cur) + e.cost;
+      if (ng < (g.get(e.to) ?? Infinity)) { g.set(e.to, ng); open.push(e.to, ng); }
+    }
+  }
+  return null;
+}
+function nodePos(id) { const n = NAV.nodes.get(id); return n; }
+
+/* ------------------------------- route model ------------------------------- */
+function makeRoute(path) {
+  const N = NAV.nodes, legs = [];
+  let dist = 0, lifts = 0;
+  for (let i = 1; i < path.ids.length; i++) {
+    const a = N.get(path.ids[i - 1]), b = N.get(path.ids[i]), e = path.edges[i];
+    if (e.props.vertical) {
+      legs.push({ type: 'vertical', mode: e.props.type, up: b.floor > a.floor, floor: b.floor });
+      if (e.props.type === 'stair') dist += 8; else lifts++;
+      continue;
+    }
+    const len = Math.hypot(b.x - a.x, b.z - a.z); dist += len;
+    if (len < 0.6) continue;
+    const br = bearingOf(a.x, a.z, b.x, b.z), area = e.props.area;
+    const last = legs[legs.length - 1];
+    const thr = area.startsWith('ramp') ? 181 : 25;   // a curved ramp is one step, however much it bends
+    if (last && last.type === 'walk' && last.area === area && Math.abs(angDiff(last.endBearing, br)) < thr) {
+      last.len += len; last.endBearing = br; continue;
+    }
+    legs.push({ type: 'walk', area, len, startBearing: br, endBearing: br });
+  }
+  const route = { ids: path.ids, legs, dist, time: dist / 1.2 + lifts * 20, floors: new Set(path.ids.map((id) => N.get(id).floor)) };
+  rebuildRouteGeometry(route);
+  return route;
+}
+// Points depend on floorY(), so they are rebuilt when the floor mode changes.
+function rebuildRouteGeometry(route) {
+  const pts = [];
+  for (const id of route.ids) {
+    const n = NAV.nodes.get(id), p = new THREE.Vector3(n.x, floorY(n.floor) + SLAB_T + ROUTE_LIFT, n.z);
+    if (!pts.length || pts[pts.length - 1].distanceTo(p) > 0.05) pts.push(p);
+  }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  route.pts = pts; route.cum = cum; route.L = cum[cum.length - 1];
+}
+function segAt(route, s) {
+  const c = route.cum; s = clamp(s, 0, route.L);
+  let i = 0; while (i < c.length - 2 && c[i + 1] < s) i++;
+  return i;
+}
+function routePointAt(route, s, out = new THREE.Vector3()) {
+  if (route.pts.length < 2) return out.copy(route.pts[0]);
+  const i = segAt(route, s), seg = route.cum[i + 1] - route.cum[i];
+  return out.lerpVectors(route.pts[i], route.pts[i + 1], seg > 0 ? (clamp(s, 0, route.L) - route.cum[i]) / seg : 0);
+}
+// Bearing of the next horizontal segment at or after distance s; null if only vertical remains.
+function routeNextLeg(route, s) {
+  for (let i = segAt(route, s); i < route.pts.length - 1; i++) {
+    const a = route.pts[i], b = route.pts[i + 1];
+    const hz = Math.hypot(b.x - a.x, b.z - a.z);
+    if (hz > 0.3) return { bearing: bearingOf(a.x, a.z, b.x, b.z), vertical: false, i };
+    if (Math.abs(b.y - a.y) > 0.5 && route.cum[i + 1] > s + 0.01) return { vertical: true, up: b.y > a.y, i };
+  }
+  return null;
+}
+function directionsFor(route) {
+  const out = [], fromR = roomById.get(state.fromId), toR = roomById.get(state.toId);
+  out.push({ icon: '●', text: fmt(t('dStart'), { from: rn(fromR), floor: floorName(fromR.floor) }) });
+  let prev = null; const legs = route.legs;
+  legs.forEach((lg, i) => {
+    if (lg.type === 'vertical') {
+      out.push({ icon: lg.mode === 'lift' ? '⇅' : '⇵', text: fmt(t(lg.mode === 'lift' ? 'dLift' : 'dStairs'), { dir: t(lg.up ? 'up' : 'down'), floor: floorName(lg.floor) }) });
+      prev = null; return;
+    }
+    if (lg.area === 'door') return;
+    const name = AREAS[lg.area]?.[state.lang] ?? lg.area, d = Math.max(1, Math.round(lg.len));
+    if (prev == null) {
+      const dir = I18N[state.lang].dirs[Math.round(lg.startBearing / 45) % 8];
+      out.push({ icon: '↑', text: fmt(t('dHead'), { dir, name, d }) });
+    } else {
+      const turn = angDiff(prev, lg.startBearing);
+      const [key, icon] = Math.abs(turn) < 30 ? ['dStraight', '↑'] : Math.abs(turn) > 150 ? ['dAround', '↶'] : turn > 0 ? ['dRight', '→'] : ['dLeft', '←'];
+      out.push({ icon, text: fmt(t(key), { name, d }) });
+    }
+    prev = lg.endBearing;
+  });
+  const last = legs[legs.length - 1];
+  let key = 'dArriveA';
+  if (last && last.type === 'walk' && last.area === 'door' && prev != null) {
+    const turn = angDiff(prev, last.startBearing);
+    key = Math.abs(turn) < 30 ? 'dArriveA' : turn > 0 ? 'dArriveR' : 'dArriveL';
+  }
+  out.push({ icon: '⚑', text: fmt(t(key), { to: rn(toR) }) });
+  return out;
+}
+
+/* ------------------------------- route visuals ------------------------------- */
+const routeGroup = new THREE.Group(); scene.add(routeGroup);
+const routeMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uLen: { value: 1 }, uColor: { value: new THREE.Color('#ff7a00') }, uGlow: { value: new THREE.Color('#fff1c9') } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform float uTime; uniform float uLen; uniform vec3 uColor; uniform vec3 uGlow; varying vec2 vUv;
+    void main(){ float s = vUv.x * uLen; float k = fract(s / 5.0 - uTime * 0.7);
+      float p = smoothstep(0.0, 0.18, k) * (1.0 - smoothstep(0.32, 0.55, k));
+      gl_FragColor = vec4(mix(uColor, uGlow, p), 0.82 + 0.18 * p); }`,
+  transparent: true, depthTest: false, depthWrite: false,
+});
+const haloMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.18, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+const arrowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false });
+const arrowGeo = new THREE.ConeGeometry(0.55, 1.3, 12);
+let routeArrows = [];
+function clearRouteVisual() {
+  routeGroup.traverse((o) => { if (o.geometry && o.geometry !== arrowGeo) o.geometry.dispose(); });
+  routeGroup.clear(); routeArrows = []; destPin.visible = false;
+}
+function buildRouteVisual() {
+  clearRouteVisual();
+  const R = state.route; if (!R || R.pts.length < 2) return;
+  const path = new THREE.CurvePath();
+  for (let i = 1; i < R.pts.length; i++) path.add(new THREE.LineCurve3(R.pts[i - 1], R.pts[i]));
+  const segs = Math.min(1500, Math.max(24, Math.ceil(R.L * 2)));
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(path, segs, 0.32, 8, false), routeMat);
+  const halo = new THREE.Mesh(new THREE.TubeGeometry(path, segs, 0.85, 8, false), haloMat);
+  tube.renderOrder = 10; halo.renderOrder = 9;
+  routeMat.uniforms.uLen.value = R.L;
+  routeGroup.add(halo, tube);
+  const count = clamp(Math.ceil(R.L / 14), 2, 14);
+  for (let i = 0; i < count; i++) { const a = new THREE.Mesh(arrowGeo, arrowMat); a.renderOrder = 11; routeGroup.add(a); routeArrows.push(a); }
+  const end = R.pts[R.pts.length - 1]; destPin.position.set(end.x, end.y - ROUTE_LIFT, end.z); destPin.visible = true;
+}
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function animateRoute(time) {
+  routeMat.uniforms.uTime.value = time;
+  const R = state.route; if (!R || !routeArrows.length) return;
+  const n = routeArrows.length, spacing = R.L / n;
+  routeArrows.forEach((a, i) => {
+    const s = (i * spacing + time * 4) % R.L;
+    routePointAt(R, s, _v1); routePointAt(R, Math.min(R.L, s + 0.5), _v2);
+    a.position.copy(_v1);
+    _v2.sub(_v1); if (_v2.lengthSq() > 1e-6) a.quaternion.setFromUnitVectors(_up, _v2.normalize());
+  });
+}
+
+/* ------------------------------- sensors ------------------------------- */
+class Sensors {
+  constructor() {
+    this.alpha = null; this.beta = null; this.gamma = null;
+    this.heading = null; this.absAlpha = null; this.accuracy = null; this.absolute = false;
+    this.hasData = false; this.running = false; this.permitted = false; this.lastAbs = 0;
+    this.motionOn = false; this.onStep = null; this._lp = 9.8; this._rising = false; this._lastStep = 0;
+    this._ori = (e) => this.onOrientation(e);
+    this._abs = (e) => this.onAbsolute(e);
+    this._mot = (e) => this.onMotion(e);
+  }
+  screenAngle() { return (screen.orientation && screen.orientation.angle) || window.orientation || 0; }
+  async requestPermission() {
+    const DOE = window.DeviceOrientationEvent, DME = window.DeviceMotionEvent;
+    if (DOE && typeof DOE.requestPermission === 'function') {
+      const r = await DOE.requestPermission(); if (r !== 'granted') return false;
+    }
+    if (DME && typeof DME.requestPermission === 'function') { try { await DME.requestPermission(); } catch { /* step counter stays off */ } }
+    this.permitted = true; return true;
+  }
+  start() {
+    if (this.running) return; this.running = true;
+    window.addEventListener('deviceorientation', this._ori);
+    window.addEventListener('deviceorientationabsolute', this._abs);
+  }
+  stop() {
+    this.running = false;
+    window.removeEventListener('deviceorientation', this._ori);
+    window.removeEventListener('deviceorientationabsolute', this._abs);
+    this.stopMotion();
+  }
+  onOrientation(e) {
+    if (e.beta == null || e.gamma == null) return;
+    this.alpha = e.alpha ?? 0; this.beta = e.beta; this.gamma = e.gamma; this.hasData = true;
+    if (e.webkitCompassHeading != null && !Number.isNaN(e.webkitCompassHeading)) {      // iOS
+      this.heading = (e.webkitCompassHeading + this.screenAngle()) % 360;
+      this.absAlpha = (360 - e.webkitCompassHeading) % 360;
+      this.accuracy = e.webkitCompassAccuracy; this.absolute = true; this.lastAbs = performance.now();
+    } else if (e.absolute === true && e.alpha != null && performance.now() - this.lastAbs > 500) {
+      this.setAbs(e.alpha);
+    }
+  }
+  onAbsolute(e) {
+    if (e.alpha == null) return;
+    if (e.beta != null) { this.beta = e.beta; this.gamma = e.gamma; this.hasData = true; }
+    this.setAbs(e.alpha);
+  }
+  setAbs(alpha) {
+    this.absAlpha = alpha; this.heading = (360 - alpha + this.screenAngle()) % 360;
+    this.absolute = true; this.lastAbs = performance.now(); this.accuracy = null;
+  }
+  compassOK() { return this.heading != null && performance.now() - this.lastAbs < 3000; }
+  compassPoor() { return !this.compassOK() || (this.accuracy != null && (this.accuracy < 0 || this.accuracy > 30)); }
+  startMotion() { if (this.motionOn) return; this.motionOn = true; window.addEventListener('devicemotion', this._mot); }
+  stopMotion() { this.motionOn = false; window.removeEventListener('devicemotion', this._mot); }
+  // Step detection: low-passed acceleration magnitude, peaks above a threshold (~0.7 m per step).
+  onMotion(e) {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+    const mag = Math.hypot(a.x, a.y, a.z);
+    this._lp = this._lp * 0.8 + mag * 0.2;
+    const now = performance.now();
+    if (!this._rising && this._lp > 10.9 && now - this._lastStep > 320) { this._rising = true; this._lastStep = now; this.onStep?.(); }
+    else if (this._rising && this._lp < 9.7) this._rising = false;
+  }
+}
+const sensors = new Sensors();
+const _zee = new THREE.Vector3(0, 0, 1), _euler = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+// Same maths as three.js DeviceOrientationControls: device angles to camera quaternion.
+function deviceQuat(out, a, b, g, o) {
+  _euler.set(b * D2R, a * D2R, -g * D2R, 'YXZ'); out.setFromEuler(_euler);
+  out.multiply(_q1); out.multiply(_q0.setFromAxisAngle(_zee, -o * D2R)); return out;
+}
+const _dq = new THREE.Quaternion(), _dv = new THREE.Vector3();
+// Heading (deg, clockwise from north) the phone is pointing at, using the screen's forward axis.
+function deviceHeading(alphaWorld) {
+  if (alphaWorld == null || sensors.beta == null) return null;
+  deviceQuat(_dq, alphaWorld, sensors.beta, sensors.gamma, sensors.screenAngle());
+  _dv.set(0, 0, -1).applyQuaternion(_dq);
+  if (Math.abs(_dv.y) > 0.85) _dv.set(0, 1, 0).applyQuaternion(_dq);  // phone flat: use its top edge
+  return (Math.atan2(_dv.x, -_dv.z) * R2D + 360) % 360;
+}
+
+/* ------------------------------- camera controllers ------------------------------- */
+const _sph = new THREE.Spherical();
+function fitRadius(half) {
+  const tanH = Math.tan(camera.fov * D2R / 2);
+  return half / (tanH * Math.min(camera.aspect, 1.15));
+}
+// Camera offset for a view heading (yaw, deg clockwise from north) and elevation (pitch, deg).
+function offsetFor(yaw, pitch, r, out = new THREE.Vector3()) {
+  const cp = Math.cos(pitch * D2R);
+  return out.set(-r * cp * Math.sin(yaw * D2R), r * Math.sin(pitch * D2R), r * cp * Math.cos(yaw * D2R));
+}
+function currentYawPitch() {
+  const off = camera.position.clone().sub(controls.target);
+  const r = off.length() || 1;
+  return { yaw: (Math.atan2(-off.x, off.z) * R2D + 360) % 360, pitch: Math.asin(clamp(off.y / r, -1, 1)) * R2D, r };
+}
+
+class OrbitController {
+  enable() { controls.enabled = true; controls.enableDamping = true; controls.enableRotate = true; }
+  disable() { }
+  update() { controls.update(); }
+  poseFor(target, radius) {
+    const { yaw, pitch } = currentYawPitch();
+    const p = clamp(pitch, 35, 70);
+    return { pos: target.clone().add(offsetFor(yaw, p, radius)), target: target.clone() };
+  }
+}
+
+class GyroController {
+  constructor() {
+    this.active = false; this.dragging = false; this.resumeAt = 0;
+    this.sb = null; this.sg = null; this.sh = null; this.bRef = null; this.gRef = 0; this.g0 = 0;
+    this.yaw = 0; this.pitch = 45; this.northYaw = 0;
+    this._s = () => { this.dragging = true; };
+    this._e = () => { this.dragging = false; this.resumeAt = performance.now() + 2000; };
+  }
+  enable() {
+    this.active = true; sensors.start();
+    controls.enabled = true; controls.enableDamping = false; controls.enableRotate = true;
+    controls.addEventListener('start', this._s); controls.addEventListener('end', this._e);
+    const cur = currentYawPitch(); this.yaw = cur.yaw; this.pitch = clamp(cur.pitch, 10, 85); this.northYaw = 0;
+    this.sb = this.sg = this.sh = this.bRef = null; this.dragging = false; this.resumeAt = 0;
+  }
+  disable() {
+    this.active = false;
+    controls.removeEventListener('start', this._s); controls.removeEventListener('end', this._e);
+    controls.enableDamping = true;
+    if (!Walk.active) sensors.stop();
+  }
+  recalibrate() {
+    this.g0 = this.sg ?? 0; this.gRef = this.g0;
+    if (sensors.compassOK()) this.sh = sensors.heading; else this.northYaw = currentYawPitch().yaw;
+  }
+  // Low-pass filter + ±3° dead-zone, then map tilt to the camera angles.
+  filter() {
+    if (!sensors.hasData) return false;
+    const b = sensors.beta, g = sensors.gamma;
+    this.sb = this.sb == null ? b : this.sb * 0.85 + b * 0.15;
+    this.sg = this.sg == null ? g : this.sg * 0.85 + g * 0.15;
+    if (this.bRef == null) this.bRef = this.sb;
+    if (this.sb - this.bRef > 3) this.bRef = this.sb - 3; else if (this.bRef - this.sb > 3) this.bRef = this.sb + 3;
+    const gd = this.sg - this.g0;
+    this.gRef = Math.abs(gd) < 3 ? 0 : gd - 3 * Math.sign(gd);
+    if (sensors.compassOK()) {
+      const h = sensors.heading;
+      this.sh = this.sh == null ? h : (this.sh + angDiff(this.sh, h) * 0.15 + 360) % 360;
+    }
+    const base = state.headingUp && this.sh != null ? this.sh : this.northYaw;
+    this.yaw = (base + this.gRef * 1.5 + 360) % 360;
+    this.pitch = clamp(90 - this.bRef, 10, 85);
+    return true;
+  }
+  update(dt) {
+    const ok = this.filter();
+    if (!ok || this.dragging || performance.now() < this.resumeAt) { controls.update(); return; }
+    const r = camera.position.distanceTo(controls.target);
+    const desired = controls.target.clone().add(offsetFor(this.yaw, this.pitch, r));
+    camera.position.lerp(desired, 1 - Math.exp(-dt * 7));
+    camera.position.sub(controls.target).setLength(r).add(controls.target);
+    camera.lookAt(controls.target);
+    controls.update();
+  }
+  poseFor(target, radius) {
+    return { pos: target.clone().add(offsetFor(this.yaw, this.pitch, radius)), target: target.clone() };
+  }
+}
+
+/* ---- camera tween (0.6 s) ---- */
+let tween = null;
+function tweenCamera(toPos, toTarget, dur = 0.6, done) {
+  tween = { t: 0, dur, fp: camera.position.clone(), ft: controls.target.clone(), tp: toPos.clone(), tt: toTarget.clone(), done };
+}
+function stepTween(dt) {
+  tween.t += dt;
+  const k = Math.min(1, tween.t / tween.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  camera.position.lerpVectors(tween.fp, tween.tp, e);
+  controls.target.lerpVectors(tween.ft, tween.tt, e);
+  camera.lookAt(controls.target);
+  if (k >= 1) { const d = tween.done; tween = null; controls.update(); d?.(); }
+}
+
+/* ---- walk-through ---- */
+const Walk = {
+  active: false, playing: false, s: 0, speed: 3, lookYaw: 0, lookPitch: 0, bearing: null,
+  alphaOffset: null, dragging: false, releaseAt: 0, px: 0, py: 0, prevFloorMode: null,
+  start() {
+    const R = state.route; if (!R) return;
+    this.active = true; this.playing = true; this.s = 0; this.lookYaw = 0; this.lookPitch = 0; this.bearing = null; this.alphaOffset = null;
+    this.prevFloorMode = state.floorMode;
+    const fl = [...R.floors];
+    setFloorMode(fl.length > 1 ? 'Both' : fl[0] === 0 ? 'G' : 'F');
+    controls.enabled = false; tween = null;
+    if (VM.mode === 'gyro') sensors.start();
+    $('walkHud').hidden = false; $('wInfo').title = t('walkSpeed');
+    if (isMobile()) setSheet(false);
+    updateWalkHud();
+  },
+  stop() {
+    if (!this.active) return;
+    this.active = false; this.playing = false; controls.enabled = true;
+    $('walkHud').hidden = true;
+    VM.cur.enable();
+    fitRoute();
+  },
+  update(dt) {
+    const R = state.route; if (!R) { this.stop(); return; }
+    if (this.playing) { this.s = Math.min(R.L, this.s + this.speed * dt); if (this.s >= R.L) this.playing = false; updateWalkHud(); }
+    const p = routePointAt(R, this.s, _v1);
+    camera.position.set(p.x, p.y - ROUTE_LIFT + 1.6, p.z);
+    const nxt = routeNextLeg(R, this.s + 1.5) || routeNextLeg(R, this.s);
+    const b = nxt && !nxt.vertical ? nxt.bearing : (this.bearing ?? 0);
+    this.bearing = this.bearing == null ? b : (this.bearing + angDiff(this.bearing, b) * Math.min(1, dt * 4) + 360) % 360;
+    if (VM.mode === 'gyro' && sensors.hasData) {
+      let aw = sensors.compassOK() ? sensors.absAlpha : null;
+      if (aw == null) { // no compass: align the phone's current direction with the route at the start
+        if (this.alphaOffset == null) this.alphaOffset = (360 - this.bearing) - sensors.alpha;
+        aw = sensors.alpha + this.alphaOffset;
+      }
+      deviceQuat(_dq, aw, sensors.beta, sensors.gamma, sensors.screenAngle());
+      camera.quaternion.slerp(_dq, 0.25);
+    } else {
+      if (!this.dragging && performance.now() > this.releaseAt) { this.lookYaw *= 0.94; this.lookPitch *= 0.94; }
+      const yaw = (this.bearing + this.lookYaw) * D2R, pitch = (-6 + this.lookPitch) * D2R;
+      _v2.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).add(camera.position);
+      camera.lookAt(_v2);
+    }
+  },
+};
+function updateWalkHud() {
+  const R = state.route; if (!R) return;
+  $('wScrub').value = String(Math.round((Walk.s / R.L) * 1000));
+  $('wInfo').textContent = `${Math.round(Walk.s)} / ${Math.round(R.L)} m`;
+  $('wPlay').textContent = Walk.playing ? '❚❚' : '▶';
+}
+
+/* ---- view-mode manager ---- */
+const VM = {
+  mode: 'orbit',
+  ctrls: { orbit: new OrbitController(), gyro: new GyroController() },
+  cur: null,
+  set(mode, animate = true) {
+    if (this.cur && mode === this.mode) return;
+    this.cur?.disable();
+    this.mode = mode; state.viewMode = mode; this.cur = this.ctrls[mode]; this.cur.enable();
+    $('gyroHud').hidden = mode !== 'gyro';
+    if (mode !== 'gyro') { setStepCounter(false); $('turnHud').hidden = true; }
+    updateToolbar();
+    if (Walk.active || !animate) return;
+    const pose = this.cur.poseFor(controls.target.clone(), camera.position.distanceTo(controls.target));
+    tweenCamera(pose.pos, pose.target, 0.6);
+  },
+  update(dt) {
+    if (tween) { stepTween(dt); if (this.mode === 'gyro') this.ctrls.gyro.filter(); return; }
+    if (Walk.active) Walk.update(dt); else this.cur.update(dt);
+  },
+};
+
+/* ------------------------------- view helpers ------------------------------- */
+function sceneCentre() { return new THREE.Vector3(0, state.floorMode === 'Both' ? 5 : state.floorMode === 'F' ? FLOOR_H : 0, 6); }
+function resetView() {
+  if (Walk.active) Walk.stop();
+  const tgt = sceneCentre(), R = fitRadius(84);
+  if (VM.mode === 'gyro') { VM.ctrls.gyro.recalibrate(); const p = VM.cur.poseFor(tgt, R); tweenCamera(p.pos, p.target); return; }
+  tweenCamera(tgt.clone().add(offsetFor(340, 50, R)), tgt);
+}
+function topView() {
+  if (Walk.active) Walk.stop();
+  if (VM.mode === 'gyro') selectViewMode('orbit');
+  const tgt = sceneCentre();
+  tweenCamera(tgt.clone().add(new THREE.Vector3(0, fitRadius(62) * 1.02, 0.01)), tgt, 0.6);
+}
+function flyToRoom(r) {
+  if (Walk.active) return;
+  const tgt = new THREE.Vector3(r.x, floorY(r.floor) + 1, r.z);
+  const R = clamp(Math.max(r.w, r.d) * 2.4 + 22, 30, 80);
+  const p = VM.cur.poseFor(tgt, R); tweenCamera(p.pos, p.target);
+}
+function fitRoute() {
+  const R = state.route; if (!R) return;
+  const b = new THREE.Box3().setFromPoints(R.pts), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const half = Math.max(s.x, s.z, s.y) / 2 + 10;
+  const p = VM.cur.poseFor(c, clamp(fitRadius(half), 35, 600)); tweenCamera(p.pos, p.target, 0.8);
+}
+
+/* ------------------------------- floors ------------------------------- */
+function setFloorMode(mode) {
+  state.floorMode = mode;
+  floors[1].group.position.y = floorY(1);
+  floors[1].group.visible = mode !== 'G';
+  floors[0].group.visible = true;
+  floors[0].walls.visible = floors[0].edges.visible = mode !== 'F';
+  buildVerticalLines();
+  if (state.route) { rebuildRouteGeometry(state.route); buildRouteVisual(); }
+  placeHighlight(selHL, roomById.get(state.selectedId)); hovHL.visible = false;
+  updateYah(); updateToolbar(); updateLabelVisibility();
+  if (state.debug) buildDebugGraph();
+}
+
+/* ------------------------------- "You are here" ------------------------------- */
+function updateYah() {
+  const R = state.route;
+  if (R && state.yahDist > 0) { routePointAt(R, state.yahDist, _v1); yahPin.position.set(_v1.x, _v1.y - ROUTE_LIFT, _v1.z); }
+  else {
+    const r = roomById.get(state.fromId), n = NAV.nodes.get(NAV.roomNode.get(state.fromId));
+    const x = n ? n.x : r.x, z = n ? n.z : r.z;
+    yahPin.position.set(x, floorY(r.floor) + SLAB_T, z);
+  }
+  const fl = roomById.get(state.fromId).floor;
+  yahPin.visible = (R && state.yahDist > 0) || floorVisible(fl);
+  yahLabel.visible = yahPin.visible && !Walk.active;
+}
+
+/* ------------------------------- routing actions ------------------------------- */
+function computeRoute(fit = true) {
+  if (Walk.active) Walk.stop();
+  if (!state.toId) { state.route = null; clearRouteVisual(); renderPanel(); return; }
+  const a = NAV.roomNode.get(state.fromId), b = NAV.roomNode.get(state.toId);
+  const path = astar(a, b, state.accessible);
+  if (!path) {
+    state.route = null; clearRouteVisual();
+    toast(state.accessible ? t('noAccessible') : t('noRoute'), 4000);
+    renderPanel(); return;
+  }
+  state.route = makeRoute(path);
+  state.yahDist = 0;
+  const fl = [...state.route.floors];
+  const need = fl.length > 1 ? 'Both' : fl[0] === 0 ? (state.floorMode === 'F' ? 'G' : state.floorMode) : (state.floorMode === 'G' ? 'F' : state.floorMode);
+  setFloorMode(need);  // also rebuilds the route visual
+  if (fit) fitRoute();
+  renderPanel();
+}
+function navigateTo(id) {
+  if (id === '@toilet' || id === '@lift') {
+    const found = nearestTagged(state.fromId, id.slice(1), state.accessible);
+    if (!found) { toast(t('noRoute')); return; }
+    id = found;
+  }
+  if (id === state.fromId) { selectRoom(id, true); return; }
+  state.toId = id; state.selectedId = id;
+  placeHighlight(selHL, roomById.get(id));
+  computeRoute(); openSheet();
+}
+function setFrom(id, recompute = true) {
+  if (!roomById.has(id)) return;
+  state.fromId = id; state.yahDist = 0; state.stepCount = 0; updateStepBtn();
+  updateYah();
+  if (recompute && state.toId) computeRoute(); else renderPanel();
+}
+function selectRoom(id, fly = true) {
+  const r = roomById.get(id); if (!r) return;
+  state.selectedId = id;
+  if (!floorVisible(r.floor)) setFloorMode(r.floor === 0 ? 'G' : 'F');
+  placeHighlight(selHL, r);
+  if (fly) flyToRoom(r);
+  renderPanel(); openSheet();
+}
+
+/* ------------------------------- search ------------------------------- */
+const norm = (s) => String(s).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N}&\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+function bigrams(s) { const out = new Set(); for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2)); return out; }
+function dice(a, b) {
+  if (a.length < 2 || b.length < 2) return 0;
+  const A = bigrams(a), Bs = bigrams(b); let n = 0; for (const x of A) if (Bs.has(x)) n++;
+  return (2 * n) / (A.size + Bs.size);
+}
+const SEARCHABLE = ROOMS.filter((r) => r.kind !== 'corridor').map((r) => {
+  const parts = [r.name, r.nameHi, ...(r.synonyms || []), ...(r.tags || []), DEPTS[r.dept].en, DEPTS[r.dept].hi, DEPTS[r.dept].short,
+    CATEGORIES[r.category].en, r.floor === 0 ? 'ground' : 'first'];
+  return { r, tokens: [...new Set(norm(parts.join(' ')).split(' '))], nameN: norm(r.name), nameHiN: norm(r.nameHi) };
+});
+function tokScore(q, h) {
+  if (h === q) return 3;
+  if (h.startsWith(q)) return q.length >= 2 ? 2.3 : 0.4;
+  if (q.length >= 3 && h.includes(q)) return 1.5;
+  if (q.length >= 4) { const s = dice(q, h); if (s > 0.55) return s * 1.6; }
+  return 0;
+}
+function searchRooms(query) {
+  const qn = norm(query); if (!qn) return [];
+  const toks = qn.split(' ');
+  const out = [], specials = new Set();
+  for (const tk of toks) { const s = SEARCH_SYNONYMS[tk] || tk; if (s === 'toilet' || tk.startsWith('toilet')) specials.add('toilet'); if (s === 'lift') specials.add('lift'); }
+  for (const S of SEARCHABLE) {
+    let total = 0, missed = 0;
+    for (const tk of toks) {
+      const alts = [tk, ...(SEARCH_SYNONYMS[tk] ? norm(SEARCH_SYNONYMS[tk]).split(' ') : [])];
+      let best = 0;
+      for (const a of alts) for (const h of S.tokens) { const sc = tokScore(a, h); if (sc > best) best = sc; }
+      if (best === 0) missed++; total += best;
+    }
+    if (S.nameN.includes(qn) || S.nameHiN.includes(qn)) total += 3;
+    total -= missed * 1.2;
+    if (total > 1.4) out.push({ r: S.r, score: total });
+  }
+  out.sort((a, b) => b.score - a.score || a.r.floor - b.r.floor);
+  const res = out.slice(0, 10).map((o) => ({ room: o.r }));
+  for (const sp of specials) res.unshift({ special: sp });
+  return res;
+}
+const qEl = $('q'), resEl = $('results');
+let resItems = [], resIdx = -1;
+function renderResults() {
+  const items = searchRooms(qEl.value); resItems = items; resIdx = items.length ? 0 : -1;
+  if (!items.length) { resEl.hidden = true; return; }
+  resEl.innerHTML = items.map((it, i) => {
+    if (it.special) {
+      return `<div class="res${i === resIdx ? ' act' : ''}" data-i="${i}"><span class="sw" style="background:${CATEGORIES[it.special === 'toilet' ? 'amenity' : 'circulation'].color}"></span><div><b>${esc(t(it.special === 'toilet' ? 'nearestToilet' : 'nearestLift'))}</b><span>${esc(t('nearestHint'))}</span></div></div>`;
+    }
+    const r = it.room;
+    return `<div class="res${i === resIdx ? ' act' : ''}" data-i="${i}"><span class="sw" style="background:${CATEGORIES[r.category].color}"></span><div><b>${esc(rn(r))}</b><span>${esc(floorName(r.floor))} · ${esc(deptName(r))}</span></div></div>`;
+  }).join('');
+  resEl.hidden = false;
+}
+function pickResult(i) {
+  const it = resItems[i]; if (!it) return;
+  resEl.hidden = true; qEl.blur();
+  if (it.special) { navigateTo('@' + it.special); qEl.value = ''; return; }
+  qEl.value = rn(it.room);
+  selectRoom(it.room.id);
+}
+qEl.addEventListener('input', renderResults);
+qEl.addEventListener('focus', () => { if (qEl.value) renderResults(); });
+qEl.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (!resItems.length) return;
+    resIdx = (resIdx + (e.key === 'ArrowDown' ? 1 : -1) + resItems.length) % resItems.length;
+    [...resEl.children].forEach((c, i) => c.classList.toggle('act', i === resIdx));
+  } else if (e.key === 'Enter') { e.preventDefault(); pickResult(Math.max(0, resIdx)); }
+  else if (e.key === 'Escape') { resEl.hidden = true; qEl.blur(); }
+});
+resEl.addEventListener('pointerdown', (e) => { const el = e.target.closest('.res'); if (el) { e.preventDefault(); pickResult(+el.dataset.i); } });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.search')) resEl.hidden = true; });
+
+/* ------------------------------- panel / bottom sheet ------------------------------- */
+const panel = $('panel'), panelBody = $('panelBody');
+function setSheet(open) { panel.classList.toggle('open', open); updateViewOffset(); }
+// On phones the bottom sheet covers the lower part of the canvas: shift the 3D view up so its centre sits in the visible area.
+function updateViewOffset() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  if (isMobile()) { const sh = panel.classList.contains('open') ? h * 0.52 : 84; camera.setViewOffset(w, h, 0, Math.round(sh / 2), w, h); }
+  else camera.clearViewOffset();
+}
+function openSheet() { if (isMobile()) setSheet(true); }
+$('sheetHandle').addEventListener('click', () => setSheet(!panel.classList.contains('open')));
+{
+  let y0 = null;
+  $('sheetHandle').addEventListener('pointerdown', (e) => { y0 = e.clientY; });
+  window.addEventListener('pointerup', (e) => {
+    if (y0 == null) return; const dy = e.clientY - y0; y0 = null;
+    if (dy > 40) setSheet(false); else if (dy < -40) setSheet(true);
+  });
+}
+function fromOptions() {
+  const entr = ROOMS.filter((r) => r.qr);
+  const all = ROOMS.filter((r) => r.kind !== 'corridor' && !r.qr).sort((a, b) => a.floor - b.floor || rn(a).localeCompare(rn(b)));
+  const opt = (r) => `<option value="${r.id}"${r.id === state.fromId ? ' selected' : ''}>${esc(rn(r))} · ${r.floor === 0 ? 'G' : 'F'}${r.wing !== 'A' ? ' · ' + esc(DEPTS[r.dept][state.lang]) : ''}</option>`;
+  return `<optgroup label="${esc(t('groupEntrances'))}">${entr.map(opt).join('')}</optgroup><optgroup label="${esc(t('groupAll'))}">${all.map(opt).join('')}</optgroup>`;
+}
+function renderPanel() {
+  let h = '';
+  const sel = roomById.get(state.selectedId);
+  if (sel) {
+    const c = CATEGORIES[sel.category];
+    h += `<div class="card"><h2>${esc(rn(sel))}</h2>
+      <div class="cat"><i style="background:${c.color}"></i>${esc(c[state.lang])}</div>
+      <div class="meta"><b>${esc(t('floor'))}:</b> ${esc(floorName(sel.floor))}</div>
+      <div class="meta"><b>${esc(t('wing'))}:</b> ${esc(wingName(sel))}</div>
+      <div class="meta"><b>${esc(t('dept'))}:</b> ${esc(deptName(sel))}</div>
+      <div class="meta"><b>${esc(t('size'))}:</b> ≈ ${sel.w.toFixed(1)} × ${sel.d.toFixed(1)} m</div>
+      <div class="btns">
+        ${sel.id !== state.toId || !state.route ? `<button class="btn pri" data-act="nav" data-id="${sel.id}">➜ ${esc(t('navigate'))}</button>` : ''}
+        ${sel.id !== state.fromId ? `<button class="btn" data-act="from" data-id="${sel.id}">◎ ${esc(t('startHere'))}</button>` : ''}
+        ${sel.qr ? `<button class="btn" data-act="copyqr" data-id="${sel.id}">⧉ ${esc(t('copyLink'))}</button>` : ''}
+      </div></div>`;
+  }
+  const to = roomById.get(state.toId);
+  h += `<div class="${sel ? 'sec' : ''}">
+    <div class="row"><label for="fromSel">${esc(t('from'))}</label><select id="fromSel">${fromOptions()}</select></div>
+    <div class="row"><label>${esc(t('to'))}</label><div class="val">${to ? esc(rn(to)) + ' · ' + esc(floorName(to.floor)) : '<span class="hint">—</span>'}</div></div>`;
+  if (state.route) {
+    const R = state.route;
+    h += `<div class="summary">${esc(fmt(t('summary'), { d: Math.round(R.dist), t: fmtTime(R.time) }))}</div>`;
+    if (state.accessible) h += `<div class="warn">♿ ${esc(t('stepFreeNote'))}</div>`;
+    h += `<div class="btns"><button class="btn dark" data-act="walk">🚶 ${esc(t('walk'))}</button><button class="btn" data-act="clear">✕ ${esc(t('clearRoute'))}</button></div>`;
+    h += `<ol class="steps">${directionsFor(R).map((s) => `<li><b>${s.icon}</b><span>${esc(s.text)}</span></li>`).join('')}</ol>`;
+  } else {
+    h += `<p class="hint">${esc(t('chooseDest'))}</p>`;
+  }
+  if (state.stepOn) h += `<p class="hint">👣 ${esc(t('stepsSync'))}</p>`;
+  h += '</div>';
+  panelBody.innerHTML = h;
+  $('fromSel').addEventListener('change', (e) => setFrom(e.target.value));
+}
+panelBody.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  if (act === 'nav') navigateTo(id);
+  else if (act === 'from') setFrom(id);
+  else if (act === 'walk') Walk.start();
+  else if (act === 'clear') { state.toId = null; state.route = null; clearRouteVisual(); state.yahDist = 0; updateYah(); $('turnHud').hidden = true; renderPanel(); }
+  else if (act === 'copyqr') copyText(qrUrl(id));
+});
+function qrUrl(id) { return `${location.origin}${location.pathname}?from=${encodeURIComponent(id)}`; }
+function copyText(s) {
+  (navigator.clipboard?.writeText(s) ?? Promise.reject()).then(() => toast(t('copied')), () => prompt('URL', s));
+}
+
+/* ------------------------------- toolbar ------------------------------- */
+const gyroCapable = { v: !!window.DeviceOrientationEvent && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1) };
+// Android sends orientation events without asking, which confirms real sensor data.
+window.addEventListener('deviceorientation', function probe(e) {
+  if (e.beta != null) { gyroCapable.v = true; updateToolbar(); }
+  window.removeEventListener('deviceorientation', probe);
+});
+function updateToolbar() {
+  for (const b of $('floorSeg').children) b.classList.toggle('on', b.dataset.f === state.floorMode);
+  for (const b of $('viewSeg').children) {
+    b.classList.toggle('on', b.dataset.v === VM.mode);
+    if (b.dataset.v === 'gyro') {
+      b.classList.toggle('dis', !gyroCapable.v);
+      b.title = gyroCapable.v ? '' : t('gyroOnlyPhones');
+      b.setAttribute('aria-disabled', String(!gyroCapable.v));
+    }
+  }
+  $('accBtn').classList.toggle('on', state.accessible);
+  $('accBtn').setAttribute('aria-pressed', String(state.accessible));
+  for (const b of $('headSeg').children) b.classList.toggle('on', (b.dataset.h === 'up') === state.headingUp);
+}
+$('floorSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  setFloorMode(b.dataset.f);
+  if (!Walk.active && !state.route) { const tgt = sceneCentre(), r = camera.position.distanceTo(controls.target); const p = VM.cur.poseFor(tgt, r); tweenCamera(p.pos, p.target); }
+});
+$('viewSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v === 'gyro' && !gyroCapable.v) { toast(t('gyroOnlyPhones')); return; }
+  selectViewMode(b.dataset.v);
+});
+$('topBtn').addEventListener('click', topView);
+$('resetBtn').addEventListener('click', resetView);
+$('accBtn').addEventListener('click', () => {
+  state.accessible = !state.accessible; updateToolbar();
+  toast(state.accessible ? t('accessibleOn') : t('accessible') + ': off', 1800);
+  if (state.toId) computeRoute(false);
+});
+
+/* ---- gyro selection & permission sheet ---- */
+function selectViewMode(mode) {
+  if (mode === 'gyro') {
+    if (!sensors.permitted) { $('gyroSheet').hidden = false; return; }
+  }
+  VM.set(mode); LS.set('viewMode', mode);
+  if (mode === 'gyro') watchForData();
+}
+function watchForData() {
+  setTimeout(() => {
+    if (VM.mode === 'gyro' && !sensors.hasData) { toast(t('noMotion'), 3500); VM.set('orbit'); LS.set('viewMode', 'orbit'); }
+    else if (VM.mode === 'gyro' && !sensors.compassOK() && state.headingUp) toast(t('noCompass'), 3500);
+  }, 2000);
+}
+$('gyroEnable').addEventListener('click', async () => {
+  $('gyroSheet').hidden = true;
+  if (!window.isSecureContext) { toast(t('needHttps'), 3500); VM.set('orbit'); LS.set('viewMode', 'orbit'); return; }
+  let ok = false;
+  try { ok = await sensors.requestPermission(); } catch { ok = false; }
+  if (!ok) { toast(t('motionDenied'), 3500); VM.set('orbit'); LS.set('viewMode', 'orbit'); return; }
+  VM.set('gyro'); LS.set('viewMode', 'gyro'); watchForData();
+});
+$('gyroCancel').addEventListener('click', () => { $('gyroSheet').hidden = true; VM.set('orbit'); LS.set('viewMode', 'orbit'); });
+$('headSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.headingUp = b.dataset.h === 'up'; LS.set('headingUp', state.headingUp);
+  if (!state.headingUp) VM.ctrls.gyro.northYaw = 0;
+  updateToolbar();
+});
+$('recalBtn').addEventListener('click', () => { VM.ctrls.gyro.recalibrate(); toast(t('recalibrated'), 1200); });
+
+/* ---- step counter ---- */
+function updateStepBtn() {
+  $('stepBtn').textContent = state.stepOn ? `👣 ${t('stepsEst')}: ${state.stepCount}` : `👣 ${t('stepsOff')}`;
+  $('stepBtn').classList.toggle('on', state.stepOn);
+}
+function setStepCounter(on) {
+  state.stepOn = on;
+  if (on) { sensors.startMotion(); } else sensors.stopMotion();
+  updateStepBtn();
+}
+sensors.onStep = () => {
+  state.stepCount++;
+  if (state.route) { state.yahDist = Math.min(state.route.L, state.yahDist + 0.7); updateYah(); }
+  updateStepBtn();
+};
+$('stepBtn').addEventListener('click', () => { setStepCounter(!state.stepOn); renderPanel(); });
+
+/* ---- walk HUD ---- */
+$('wPlay').addEventListener('click', () => {
+  if (Walk.s >= (state.route?.L ?? 0)) Walk.s = 0;
+  Walk.playing = !Walk.playing; updateWalkHud();
+});
+$('wScrub').addEventListener('input', (e) => { if (!state.route) return; Walk.s = (+e.target.value / 1000) * state.route.L; Walk.playing = false; updateWalkHud(); });
+$('wExit').addEventListener('click', () => { Walk.stop(); if (Walk.prevFloorMode) setFloorMode(Walk.prevFloorMode); });
+
+/* ---- compass rose & legend ---- */
+$('compass').addEventListener('click', () => {
+  if (Walk.active) return;
+  if (VM.mode === 'gyro') { state.headingUp = false; LS.set('headingUp', false); VM.ctrls.gyro.northYaw = 0; updateToolbar(); return; }
+  const { pitch, r } = currentYawPitch();
+  tweenCamera(controls.target.clone().add(offsetFor(0, clamp(pitch, 20, 89), r)), controls.target.clone());
+});
+function renderLegend() {
+  const btn = $('legendBtn'), list = $('legendList');
+  btn.textContent = `${list.hidden ? '▸' : '▾'} ${t('legend')}`;
+  list.innerHTML = Object.values(CATEGORIES).map((c) => `<li><i style="background:${c.color}"></i>${esc(c[state.lang])}</li>`).join('')
+    + `<li><i style="background:#ff7a00"></i>${state.lang === 'hi' ? 'मार्ग' : 'Route'}</li><li><i style="background:#e11d48;border-radius:50%"></i>${esc(t('youAreHere'))}</li>`;
+}
+$('legendBtn').addEventListener('click', () => { const l = $('legendList'); l.hidden = !l.hidden; $('legendBtn').setAttribute('aria-expanded', String(!l.hidden)); renderLegend(); });
+const roseG = $('roseG');
+const _f = new THREE.Vector3(), _u = new THREE.Vector3();
+function updateCompass() {
+  _f.set(0, 0, -1).applyQuaternion(camera.quaternion); _u.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const vx = _f.x + _u.x, vz = _f.z + _u.z;
+  const heading = Math.atan2(vx, -vz) * R2D;
+  roseG.setAttribute('transform', `rotate(${(-heading).toFixed(1)} 30 30)`);
+}
+
+/* ---- quick chips ---- */
+function renderChips() {
+  $('chips').innerHTML = QUICK_CHIPS.map((c, i) => `<button class="chip" data-i="${i}">${esc(c[state.lang])}</button>`).join('');
+}
+$('chips').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const c = QUICK_CHIPS[+b.dataset.i];
+  if (c.go === 'main-entrance') { selectRoom('main-entrance'); return; }
+  navigateTo(c.go);
+});
+
+/* ---- language ---- */
+function applyLang() {
+  document.documentElement.lang = state.lang === 'hi' ? 'hi' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  $('langBtn').textContent = state.lang === 'en' ? 'हिं' : 'EN';
+  document.title = t('title');
+  yahLabelEl.textContent = t('youAreHere');
+  refreshLabelText(); renderChips(); renderLegend(); renderPanel(); updateStepBtn(); updateToolbar();
+  if (!resEl.hidden) renderResults();
+}
+$('langBtn').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'hi' : 'en'; LS.set('lang', state.lang); applyLang(); });
+
+/* ---- QR posters ---- */
+let qrLib = null;
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  if (qrLib) return qrLib;
+  qrLib = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+    s.onload = () => (window.qrcode ? res(window.qrcode) : rej()); s.onerror = rej;
+    document.head.appendChild(s);
+  });
+  return qrLib;
+}
+$('qrBtn').addEventListener('click', async () => {
+  const grid = $('qrGrid'), list = ROOMS.filter((r) => r.qr);
+  $('qrModal').hidden = false;
+  let lib = null; try { lib = await loadQrLib(); } catch { toast(t('qrFail')); }
+  grid.innerHTML = list.map((r) => {
+    const url = qrUrl(r.id); let svg = '';
+    if (lib) { const q = lib(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    return `<div class="qritem"><b>${esc(rn(r))}</b><small>${esc(floorName(r.floor))}</small>${svg}<div>${esc(url)}</div></div>`;
+  }).join('');
+});
+$('qrClose').addEventListener('click', () => { $('qrModal').hidden = true; });
+$('qrPrint').addEventListener('click', () => window.print());
+
+/* ------------------------------- picking & pointer input ------------------------------- */
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), _box = new THREE.Box3(), _hit = new THREE.Vector3();
+const PICKABLE = ROOMS.filter((r) => r.kind !== 'corridor');
+function pickRoom(cx, cy) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  let best = null, bd = Infinity;
+  for (const r of PICKABLE) {
+    if (!floorVisible(r.floor)) continue;
+    const y0 = floorY(r.floor), h = r.noWalls || r.category === 'open' || r.category === 'terrace' ? 1 : WALL_H + SLAB_T;
+    _box.min.set(r.x - r.w / 2, y0, r.z - r.d / 2); _box.max.set(r.x + r.w / 2, y0 + h, r.z + r.d / 2);
+    if (raycaster.ray.intersectBox(_box, _hit)) { const d = _hit.distanceTo(raycaster.ray.origin); if (d < bd) { bd = d; best = r; } }
+  }
+  return best;
+}
+const canvas = renderer.domElement, tipEl = $('tip');
+let down = null, hoverQueued = false, lastHover = null;
+canvas.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (Walk.active && VM.mode !== 'gyro') { Walk.dragging = true; Walk.px = e.clientX; Walk.py = e.clientY; canvas.setPointerCapture(e.pointerId); }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (Walk.active && Walk.dragging) {
+    Walk.lookYaw = clamp(Walk.lookYaw - (e.clientX - Walk.px) * 0.25, -170, 170);
+    Walk.lookPitch = clamp(Walk.lookPitch + (e.clientY - Walk.py) * 0.2, -60, 60);
+    Walk.px = e.clientX; Walk.py = e.clientY; return;
+  }
+  if (e.pointerType !== 'mouse' || Walk.active) return;
+  if (hoverQueued) return; hoverQueued = true;
+  const { clientX, clientY } = e;
+  requestAnimationFrame(() => {
+    hoverQueued = false;
+    if (e.buttons) { tipEl.hidden = true; hovHL.visible = false; return; }
+    const r = pickRoom(clientX, clientY);
+    if (r !== lastHover) { lastHover = r; placeHighlight(hovHL, r && r.id !== state.selectedId ? r : null); }
+    canvas.style.cursor = r ? 'pointer' : '';
+    if (r) {
+      const rect = stage.getBoundingClientRect();
+      tipEl.textContent = `${rn(r)} · ${floorName(r.floor)}`; tipEl.style.left = (clientX - rect.left) + 'px'; tipEl.style.top = (clientY - rect.top) + 'px'; tipEl.hidden = false;
+    } else tipEl.hidden = true;
+  });
+});
+canvas.addEventListener('pointerleave', () => { tipEl.hidden = true; hovHL.visible = false; lastHover = null; });
+canvas.addEventListener('pointerup', (e) => {
+  if (Walk.active) { Walk.dragging = false; Walk.releaseAt = performance.now() + 1500; return; }
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+  if (moved > 8 || dt > 500) return;
+  const r = pickRoom(e.clientX, e.clientY);
+  if (!r) return;
+  if (state.stepOn) { setFrom(r.id); toast('👣 ' + rn(r), 1500); }
+  selectRoom(r.id, false);
+});
+
+/* ------------------------------- debug overlay ------------------------------- */
+const debugGroup = new THREE.Group(); scene.add(debugGroup);
+function buildDebugGraph() {
+  debugGroup.traverse((o) => o.geometry?.dispose()); debugGroup.clear();
+  if (!state.debug) return;
+  const pts = [], segs = [], seen = new Set();
+  for (const n of NAV.nodes.values()) {
+    if (!floorVisible(n.floor)) continue;
+    pts.push(n.x, floorY(n.floor) + 1, n.z);
+    for (const e of NAV.adj.get(n.id)) {
+      const key = n.id < e.to ? n.id + '|' + e.to : e.to + '|' + n.id; if (seen.has(key)) continue; seen.add(key);
+      const m = NAV.nodes.get(e.to); if (!floorVisible(m.floor)) continue;
+      segs.push(n.x, floorY(n.floor) + 1, n.z, m.x, floorY(m.floor) + 1, m.z);
+    }
+  }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
+  const P = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#d1006b', size: 0.9, depthTest: false }));
+  const Ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#00a36c', depthTest: false }));
+  P.renderOrder = Ls.renderOrder = 20; debugGroup.add(P, Ls);
+}
+function toggleDebug() {
+  state.debug = !state.debug; $('debug').hidden = !state.debug; buildDebugGraph();
+  if (state.debug) toast(t('debugOn'), 1200);
+}
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches('input,select,textarea')) return;
+  if (e.key === 'd' || e.key === 'D') toggleDebug();
+  if (e.key === 'Escape') { if (Walk.active) Walk.stop(); $('qrModal').hidden = true; }
+});
+{
+  let taps = [];
+  $('logo').addEventListener('click', () => {
+    const now = performance.now(); taps = taps.filter((x) => now - x < 650); taps.push(now);
+    if (taps.length >= 3) { taps = []; toggleDebug(); }
+  });
+}
+let fps = 0, fpsAcc = 0, fpsN = 0, dbgT = 0;
+function updateDebugText(dt) {
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc >= 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
+  dbgT += dt; if (dbgT < 0.2) return; dbgT = 0;
+  const f = (v) => (v == null ? '—' : v.toFixed(1));
+  const G = VM.ctrls.gyro;
+  $('debug').textContent =
+    `fps      ${fps.toFixed(0)}\nmode     ${VM.mode}${Walk.active ? ' + walk' : ''}  floors ${state.floorMode}\n` +
+    `alpha    ${f(sensors.alpha)}\nbeta     ${f(sensors.beta)}\ngamma    ${f(sensors.gamma)}\n` +
+    `heading  ${f(sensors.heading)}  ${sensors.compassOK() ? 'abs' : 'no-compass'}  acc ${f(sensors.accuracy)}\n` +
+    `gyro yaw ${f(G.yaw)} pitch ${f(G.pitch)}\nsteps    ${state.stepCount}  yah ${state.yahDist.toFixed(1)} m\n` +
+    `nodes    ${NAV.nodes.size}  rooms ${PICKABLE.length}`;
+}
+
+/* ------------------------------- gyro turn guidance ------------------------------- */
+let wasAligned = false;
+function updateTurnHud() {
+  const hud = $('turnHud');
+  const R = state.route;
+  if (VM.mode !== 'gyro' || !R || !sensors.hasData) { hud.hidden = true; return; }
+  hud.hidden = false;
+  const s = Walk.active ? Walk.s : state.yahDist;
+  const arrow = $('turnArrow'), txt = $('turnText');
+  if (s >= R.L - 1) { txt.textContent = t('arrived'); arrow.style.transform = 'rotate(0deg)'; hud.classList.add('aligned'); return; }
+  const nxt = routeNextLeg(R, s + 1);
+  if (!nxt) { txt.textContent = t('arrived'); hud.classList.add('aligned'); return; }
+  if (nxt.vertical && routeNextLeg(R, s)?.vertical) {
+    const lg = R.legs.find((l) => l.type === 'vertical');
+    txt.textContent = t(lg?.mode === 'lift' ? 'liftIcon' : 'stairsUpIcon'); arrow.style.transform = nxt.up ? 'rotate(0deg)' : 'rotate(180deg)';
+    hud.classList.remove('aligned'); return;
+  }
+  let heading;
+  if (Walk.active) { _f.set(0, 0, -1).applyQuaternion(camera.quaternion); heading = (Math.atan2(_f.x, -_f.z) * R2D + 360) % 360; }
+  else heading = sensors.compassOK() ? deviceHeading(sensors.absAlpha) : null;
+  if (heading == null) { txt.textContent = t('needCompass'); arrow.style.transform = 'rotate(0deg)'; hud.classList.remove('aligned'); return; }
+  const bearing = nxt.vertical ? (routeNextLeg(R, s)?.bearing ?? heading) : nxt.bearing;
+  const diff = angDiff(heading, bearing);
+  arrow.style.transform = `rotate(${diff.toFixed(0)}deg)`;
+  const aligned = Math.abs(diff) < 20;
+  txt.textContent = aligned ? t('straight') : Math.abs(diff) > 150 ? t('turnAround') : diff > 0 ? t('turnRight') : t('turnLeft');
+  hud.classList.toggle('aligned', aligned);
+  if (aligned && !wasAligned) navigator.vibrate?.(30);
+  wasAligned = aligned;
+}
+
+/* ------------------------------- resize, visibility, loop ------------------------------- */
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); labelRenderer.setSize(w, h);
+  renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  updateViewOffset();
+}
+new ResizeObserver(resize).observe(stage);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) sensors.stop();
+  else {
+    if (VM.mode === 'gyro' || Walk.active) sensors.start();
+    if (state.stepOn) sensors.startMotion();
+  }
+});
+const clock = new THREE.Clock();
+let frame = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.1), time = clock.elapsedTime;
+  VM.update(dt);
+  animateRoute(time);
+  const pulse = (time * 0.9) % 1;
+  for (const pin of [yahPin, destPin]) {
+    const ring = pin.userData.ring; ring.scale.setScalar(1 + pulse * 2.2); ring.material.opacity = 0.65 * (1 - pulse);
+  }
+  yahPin.children[1].position.y = 3.1 + Math.sin(time * 3) * 0.2;
+  if (selHL.visible) selHL.children[0].material.opacity = 0.22 + Math.sin(time * 4) * 0.08;
+  if ((frame++ & 7) === 0) { updateLabelVisibility(); updateTurnHud(); }
+  updateCompass();
+  if (state.debug) updateDebugText(dt);
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+/* ------------------------------- start-up ------------------------------- */
+function init() {
+  resize();
+  VM.set('orbit', false);
+  setFloorMode('G');
+  const params = new URLSearchParams(location.search);
+  const from = params.get('from'), to = params.get('to');
+  if (from) { if (roomById.has(from)) state.fromId = from; else toast(t('unknownFrom'), 3500); }
+  const fr = roomById.get(state.fromId);
+  if (fr.floor === 1) setFloorMode('F');
+  const tgt = sceneCentre(), R = fitRadius(84);
+  camera.position.copy(tgt).add(offsetFor(340, 50, R)); controls.target.copy(tgt); controls.update();
+  applyLang();
+  updateYah();
+  if (to && roomById.has(to)) navigateTo(to);
+  else if (from && roomById.has(from)) { state.selectedId = from; placeHighlight(selHL, fr); flyToRoom(fr); renderPanel(); }
+  if (LS.get('viewMode', 'orbit') === 'gyro' && gyroCapable.v) selectViewMode('gyro');
+  loop();
+}
+init();
+</script>
+</body>
+</html>
