@@ -61,6 +61,28 @@ header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10p
 #chips{display:flex;gap:8px;overflow-x:auto;padding:0 10px 9px;background:var(--navy2);scrollbar-width:none}
 .chip{flex:none;background:#fff;color:var(--navy);border:none;border-radius:999px;height:36px;padding:0 14px;font-weight:600;font-size:13px;cursor:pointer}
 .chip:active{transform:scale(.97)}
+#routeBar{display:flex;gap:6px;align-items:stretch;flex:1 1 360px;min-width:0}
+.rb{flex:1;min-width:0;background:#fff;border:none;border-radius:12px;height:44px;padding:3px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;border-left:5px solid #e11d48}
+.rb.to{border-left-color:var(--accent)}
+.rb small{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;line-height:1.1}
+.rb span{font-size:13.5px;font-weight:600;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.rb span.ph{color:var(--accent);font-weight:700}
+.rbSwap{flex:none;width:40px;border:none;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:19px;cursor:pointer}
+.rbSwap:disabled{opacity:.35}
+.box.pick{display:flex;flex-direction:column;height:min(86vh,720px);padding:16px 16px calc(12px + env(safe-area-inset-bottom))}
+.pickHead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pickHead h2{flex:1;margin:0}
+.pickX{width:44px;height:44px;border:none;border-radius:12px;background:#eef2f8;font-size:18px;cursor:pointer}
+#pickQ{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);padding:0 14px;font:inherit;font-size:16px;outline:none;flex:none}
+#pickQ:focus{box-shadow:0 0 0 3px rgba(240,140,46,.45)}
+#pickList{flex:1;overflow:auto;margin-top:8px;overscroll-behavior:contain}
+.pgrp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:12px 4px 4px;position:sticky;top:0;background:#fff}
+.pit{display:flex;gap:10px;align-items:center;width:100%;border:none;background:none;text-align:left;padding:9px 6px;min-height:50px;border-bottom:1px solid var(--line);cursor:pointer;font:inherit}
+.pit:active,.pit:hover{background:#f2f6fc}
+.pit .sw{width:12px;height:12px;border-radius:4px;flex:none}
+.pit b{display:block;font-size:14.5px;font-weight:600;color:var(--text)}
+.pit em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.pit.cur{background:#fff4e6}
 
 /* main area */
 #main{flex:1;position:relative;display:flex;min-height:0}
@@ -71,6 +93,7 @@ header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10p
 .lbl{font-size:11px;font-weight:600;color:#0b1a33;background:rgba(255,255,255,.88);padding:2px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none}
 .lbl.big{font-size:12.5px;font-weight:700}
 .lbl.wing{background:var(--navy);color:#fff;font-size:13px;padding:4px 10px;border-radius:8px}
+.lbl.gate{background:#8a5a3c;font-size:14px;letter-spacing:.04em}
 .lbl.yah{background:#e11d48;color:#fff;font-weight:700}
 .lbl.dest{background:var(--accent);color:#1d0d00;font-weight:700}
 
@@ -164,7 +187,8 @@ footer{background:var(--navy);color:#b8c6de;font-size:11px;text-align:center;pad
   .ttl small{display:none}
   .hbtn{height:38px;min-width:40px;padding:0 10px;border-radius:10px}
   #toolbar{padding:6px 8px;gap:6px}
-  .search{flex:1 1 100%}
+  .search{display:none}  /* on phones the From/To pickers have their own search */
+  #routeBar{flex:1 1 100%}
   .search input{height:42px;font-size:16px}
   .tools{gap:6px}
   .seg button{height:34px;padding:0 10px;font-size:12.5px;min-width:38px}
@@ -206,6 +230,11 @@ footer{background:var(--navy);color:#b8c6de;font-size:11px;text-align:center;pad
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6b82" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-i18n-ph="searchPh" placeholder="Search rooms, labs, offices…" aria-label="Search">
       <div id="results" hidden></div>
+    </div>
+    <div id="routeBar">
+      <button class="rb" id="rbFrom"><small data-i18n="from">From</small><span id="rbFromTxt"></span></button>
+      <button class="rbSwap" id="rbSwap" aria-label="Swap">⇄</button>
+      <button class="rb to" id="rbTo"><small data-i18n="to">To</small><span id="rbToTxt"></span></button>
     </div>
     <div class="tools">
       <div class="seg" id="floorSeg" role="group" aria-label="Floor">
@@ -270,6 +299,13 @@ footer{background:var(--navy);color:#b8c6de;font-size:11px;text-align:center;pad
     <h2 data-i18n="gyroTitle">Move your phone to look around the building</h2>
     <p class="hint" data-i18n="gyroBody">Tilt your phone to orbit the 3D model. In Heading-up mode the model turns with your compass so it lines up with the real building. Pinch to zoom, and drag at any time to look around yourself.</p>
     <div class="btns"><button class="btn pri" id="gyroEnable" data-i18n="enableMotion">Enable motion</button><button class="btn" id="gyroCancel" data-i18n="cancel">Cancel</button></div>
+  </div>
+</div>
+<div class="modal" id="pickModal" hidden>
+  <div class="box pick">
+    <div class="pickHead"><h2 id="pickTitle"></h2><button class="pickX" id="pickClose" aria-label="Close">✕</button></div>
+    <input id="pickQ" type="search" autocomplete="off" enterkeyhint="search">
+    <div id="pickList"></div>
   </div>
 </div>
 <div class="modal" id="qrModal" hidden>
@@ -611,6 +647,7 @@ const WING_LABELS = [
   { floor: 1, x: -40, z: -62, en: 'West wing · Computer Science & Engg.', hi: 'पश्चिमी विंग · कंप्यूटर विज्ञान' },
   { floor: 1, x: 40,  z: -62, en: 'East wing · Mechanical Engineering', hi: 'पूर्वी विंग · यांत्रिक अभियांत्रिकी' },
   { floor: 1, x: 0,   z: -26, en: 'Admin Block · First Floor', hi: 'प्रशासनिक खंड · प्रथम तल' },
+  { floor: 0, x: 0,   z: MAIN_GATE_Z, en: '⛩ MAIN GATE', hi: '⛩ मुख्य द्वार', gate: true },
 ];
 
 /* NAVIGATION GRAPH
@@ -842,7 +879,7 @@ const I18N = {
     steps: 'Steps', stepsOff: 'Step counter: off', stepsEst: 'Steps (estimate)', stepsSync: 'Tap a room to re-sync your position.',
     walk: 'Walk-through', clearRoute: 'Clear route', navigate: 'Navigate here', startHere: 'Start from here',
     from: 'From', to: 'To', youAreHere: 'You are here', destination: 'Destination',
-    chooseDest: 'Search, tap a room, or use a quick chip to get directions.',
+    chooseDest: 'Tap “To” above (or tap a room on the map) to get directions.',
     noRoute: 'No route found.', noAccessible: 'No step-free route found from this starting point. Try starting from the Main Entrance.',
     nearestToilet: 'Nearest toilet', nearestLift: 'Nearest lift', nearestHint: 'Closest by walking distance from your start',
     ground: 'Ground Floor', first: 'First Floor', floor: 'Floor', wing: 'Wing', dept: 'Department', size: 'Size',
@@ -860,7 +897,7 @@ const I18N = {
     dArriveL: 'Arrive at {to}. It is on your left.', dArriveR: 'Arrive at {to}. It is on your right.', dArriveA: 'Arrive at {to}, straight ahead.',
     dirs: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
     debugOn: 'Debug overlay on', groupEntrances: 'Gate, entrances & lobbies', groupAll: 'All rooms',
-    distance: 'Distance', eta: 'Walking time', walkSteps: 'Steps', chooseTo: 'Choose destination…', swap: 'Swap start and destination', startSet: 'Start: {n}', stepsNote: 'Estimate: {s} m per step at 1.2 m/s.',
+    distance: 'Distance', eta: 'Walking time', walkSteps: 'Steps', chooseTo: 'Choose destination…', pickFrom: 'Where are you starting?', pickTo: 'Where do you want to go?', quick: 'Quick', noMatch: 'No matching place.', swap: 'Swap start and destination', startSet: 'Start: {n}', stepsNote: 'Estimate: {s} m per step at 1.2 m/s.',
   },
   hi: {
     title: 'आरईसी गोंडा – कैंपस नेविगेटर', subtitle: 'मुख्य भवन · राजकीय इंजीनियरिंग कॉलेज',
@@ -882,7 +919,7 @@ const I18N = {
     steps: 'कदम', stepsOff: 'कदम गणक: बंद', stepsEst: 'कदम (अनुमान)', stepsSync: 'अपनी स्थिति सही करने के लिए किसी कक्ष पर टैप करें।',
     walk: 'वॉक-थ्रू', clearRoute: 'मार्ग हटाएँ', navigate: 'यहाँ जाएँ', startHere: 'यहाँ से शुरू करें',
     from: 'से', to: 'तक', youAreHere: 'आप यहाँ हैं', destination: 'गंतव्य',
-    chooseDest: 'दिशा-निर्देश के लिए खोजें, किसी कक्ष पर टैप करें, या त्वरित बटन चुनें।',
+    chooseDest: 'दिशा-निर्देश के लिए ऊपर “तक” पर टैप करें (या मानचित्र पर किसी कक्ष पर)।',
     noRoute: 'कोई मार्ग नहीं मिला।', noAccessible: 'इस प्रारंभ बिंदु से बिना सीढ़ी का मार्ग नहीं मिला। मुख्य प्रवेश से शुरू करके देखें।',
     nearestToilet: 'निकटतम शौचालय', nearestLift: 'निकटतम लिफ्ट', nearestHint: 'आपके प्रारंभ बिंदु से पैदल दूरी के अनुसार सबसे पास',
     ground: 'भूतल', first: 'प्रथम तल', floor: 'तल', wing: 'विंग', dept: 'विभाग', size: 'माप',
@@ -900,7 +937,7 @@ const I18N = {
     dArriveL: '{to} पर पहुँचें। यह आपके बाएँ ओर है।', dArriveR: '{to} पर पहुँचें। यह आपके दाएँ ओर है।', dArriveA: '{to} पर पहुँचें, ठीक सामने।',
     dirs: ['उत्तर', 'उत्तर-पूर्व', 'पूर्व', 'दक्षिण-पूर्व', 'दक्षिण', 'दक्षिण-पश्चिम', 'पश्चिम', 'उत्तर-पश्चिम'],
     debugOn: 'डीबग ओवरले चालू', groupEntrances: 'द्वार, प्रवेश एवं लॉबी', groupAll: 'सभी कक्ष',
-    distance: 'दूरी', eta: 'पैदल समय', walkSteps: 'कदम', chooseTo: 'गंतव्य चुनें…', swap: 'प्रारंभ और गंतव्य बदलें', startSet: 'प्रारंभ: {n}', stepsNote: 'अनुमान: {s} मी. प्रति कदम, 1.2 मी./से.।',
+    distance: 'दूरी', eta: 'पैदल समय', walkSteps: 'कदम', chooseTo: 'गंतव्य चुनें…', pickFrom: 'आप कहाँ से शुरू कर रहे हैं?', pickTo: 'आप कहाँ जाना चाहते हैं?', quick: 'त्वरित', noMatch: 'कोई मिलता-जुलता स्थान नहीं।', swap: 'प्रारंभ और गंतव्य बदलें', startSet: 'प्रारंभ: {n}', stepsNote: 'अनुमान: {s} मी. प्रति कदम, 1.2 मी./से.।',
   },
 };
 
@@ -1079,7 +1116,7 @@ buildFloors();
 const labels = []; // {obj, el, room?, wing?, big, floor}
 function makeLabel(text, cls) { const el = document.createElement('div'); el.className = 'lbl ' + cls; el.textContent = text; return el; }
 for (const r of ROOMS) {
-  if (r.kind === 'corridor') continue;
+  if (r.kind === 'corridor' || r.id === 'main-gate') continue;
   const big = r.w * r.d >= 100;
   const el = makeLabel(r.name, big ? 'big' : '');
   const obj = new CSS2DObject(el); obj.position.set(r.x, WALL_H + 0.8, r.z);
@@ -1087,7 +1124,7 @@ for (const r of ROOMS) {
   labels.push({ obj, el, room: r, big, floor: r.floor, vis: true });
 }
 for (const w of WING_LABELS) {
-  const el = makeLabel(w.en, 'wing');
+  const el = makeLabel(w.en, w.gate ? 'wing gate' : 'wing');
   const obj = new CSS2DObject(el); obj.position.set(w.x, WALL_H + 5, w.z);
   floors[w.floor].group.add(obj);
   labels.push({ obj, el, wingLabel: w, big: true, floor: w.floor, vis: true });
@@ -1103,7 +1140,7 @@ function updateLabelVisibility() {
     if (vis) {
       L.obj.getWorldPosition(_lp);
       const d = camera.position.distanceTo(_lp);
-      if (L.wingLabel) vis = !walking && !(state.floorMode === 'Both' && L.floor === 0);
+      if (L.wingLabel) vis = !walking && (L.wingLabel.gate || !(state.floorMode === 'Both' && L.floor === 0));
       else if (walking) vis = d < 22;
       else if (!L.big) vis = state.floorMode !== 'Both' && d < 60;
       else vis = d < (state.floorMode === 'Both' ? 200 : 320);
@@ -1675,9 +1712,12 @@ const VM = {
 
 /* ------------------------------- view helpers ------------------------------- */
 function sceneCentre() { return new THREE.Vector3(0, state.floorMode === 'Both' ? 5 : state.floorMode === 'F' ? FLOOR_H : 0, 6); }
+// Home view: the whole building plus the Main Gate road (shifted south toward the gate).
+const HOME_HALF = 96;
+function homeTarget() { const c = sceneCentre(); c.z += Math.min(40, Math.max(0, (MAIN_GATE_Z - 60) * 0.3)); return c; }
 function resetView() {
   if (Walk.active) Walk.stop();
-  const tgt = sceneCentre(), R = fitRadius(84);
+  const tgt = homeTarget(), R = fitRadius(HOME_HALF);
   if (VM.mode === 'gyro') { VM.ctrls.gyro.recalibrate(); const p = VM.cur.poseFor(tgt, R); tweenCamera(p.pos, p.target); return; }
   tweenCamera(tgt.clone().add(offsetFor(340, 50, R)), tgt);
 }
@@ -1906,10 +1946,7 @@ function renderPanel() {
   }
   const to = roomById.get(state.toId);
   h += `<div class="${sel || toR ? 'sec' : ''}">
-    <div class="ft"><div class="ftRows">
-      <div class="row"><label for="fromSel">${esc(t('from'))}</label><select id="fromSel">${roomOptions(state.fromId)}</select></div>
-      <div class="row"><label for="toSel">${esc(t('to'))}</label><select id="toSel">${roomOptions(to ? to.id : '', t('chooseTo'))}</select></div>
-    </div><button class="swap" data-act="swap" title="${esc(t('swap'))}" aria-label="${esc(t('swap'))}"${to ? '' : ' disabled'}>⇅</button></div>`;
+`;
   if (state.route) {
     const R = state.route;
     h += `<p class="hint small">${esc(fmt(t('stepsNote'), { s: STEP_LEN }))}</p>`;
@@ -1922,15 +1959,14 @@ function renderPanel() {
   if (state.stepOn) h += `<p class="hint">👣 ${esc(t('stepsSync'))}</p>`;
   h += '</div>';
   panelBody.innerHTML = h;
-  $('fromSel').addEventListener('change', (e) => setFrom(e.target.value));
-  $('toSel').addEventListener('change', (e) => { if (e.target.value) navigateTo(e.target.value); });
+  updateRouteBar();
 }
 panelBody.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, id = b.dataset.id;
   if (act === 'nav') navigateTo(id);
   else if (act === 'from') setFrom(id);
-  else if (act === 'swap' && state.toId) { const a = state.fromId, b = state.toId; state.fromId = b; state.yahDist = 0; updateYah(); navigateTo(a); }
+  else if (act === 'swap') swapRoute();
   else if (act === 'walk') Walk.start();
   else if (act === 'clear') { state.toId = null; state.route = null; clearRouteVisual(); state.yahDist = 0; updateYah(); $('turnHud').hidden = true; renderPanel(); }
   else if (act === 'copyqr') copyText(qrUrl(id));
@@ -2056,6 +2092,90 @@ function updateCompass() {
   const vx = _f.x + _u.x, vz = _f.z + _u.z;
   const heading = Math.atan2(vx, -vz) * R2D;
   roseG.setAttribute('transform', `rotate(${(-heading).toFixed(1)} 30 30)`);
+}
+
+/* ---- From / To picker ---- */
+function placeLine(r) {
+  const bits = [floorName(r.floor)];
+  if (r.wing === 'W' || r.wing === 'E') bits.push(DEPTS[r.dept][state.lang]); else bits.push(wingName(r));
+  return bits.join(' · ');
+}
+const PICK_FIRST = ['main-gate', 'main-entrance'];
+function pickGroups() {
+  const entr = ROOMS.filter((r) => r.qr).sort((a, b) => {
+    const ia = PICK_FIRST.indexOf(a.id), ib = PICK_FIRST.indexOf(b.id);
+    return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib) || a.floor - b.floor;
+  });
+  const groups = [{ title: t('groupEntrances'), rooms: entr }];
+  const order = [['A', 0], ['W', 0], ['E', 0], ['A', 1], ['W', 1], ['E', 1]];
+  for (const [w, f] of order) {
+    const rooms = ROOMS.filter((r) => r.kind !== 'corridor' && !r.qr && r.wing === w && r.floor === f).sort((a, b) => rn(a).localeCompare(rn(b)));
+    const any = rooms[0]; if (!any) continue;
+    const title = `${floorName(f)} · ${w === 'A' ? WINGS.A[state.lang] : DEPTS[any.dept === 'workshops' ? 'ee' : any.dept][state.lang] + (w === 'E' && f === 0 ? ' / ' + DEPTS.workshops[state.lang] : '')}`;
+    groups.push({ title, rooms });
+  }
+  return groups;
+}
+const Picker = {
+  mode: null,
+  open(mode) {
+    this.mode = mode;
+    $('pickTitle').textContent = t(mode === 'from' ? 'pickFrom' : 'pickTo');
+    $('pickQ').value = ''; $('pickQ').placeholder = t('searchPh');
+    this.render(); $('pickModal').hidden = false; $('pickList').scrollTop = 0;
+    if (!isMobile()) $('pickQ').focus();
+  },
+  close() { $('pickModal').hidden = true; this.mode = null; },
+  item(r) {
+    const cur = r.id === (this.mode === 'from' ? state.fromId : state.toId);
+    return `<button class="pit${cur ? ' cur' : ''}" data-id="${r.id}"><span class="sw" style="background:${CATEGORIES[r.category].color}"></span><div><b>${esc(rn(r))}</b><em>${esc(placeLine(r))}</em></div></button>`;
+  },
+  special(sp) {
+    return `<button class="pit" data-id="@${sp}"><span class="sw" style="background:${CATEGORIES[sp === 'toilet' ? 'amenity' : 'circulation'].color}"></span><div><b>${esc(t(sp === 'toilet' ? 'nearestToilet' : 'nearestLift'))}</b><em>${esc(t('nearestHint'))}</em></div></button>`;
+  },
+  render() {
+    const q = $('pickQ').value.trim(); let h = '';
+    if (q) {
+      const res = searchRooms(q).filter((it) => this.mode === 'to' || !it.special);
+      h = res.length ? res.map((it) => (it.special ? this.special(it.special) : this.item(it.room))).join('') : `<p class="hint" style="padding:10px 4px">${esc(t('noMatch'))}</p>`;
+    } else {
+      if (this.mode === 'to') h += `<div class="pgrp">${esc(t('quick'))}</div>` + this.special('toilet') + this.special('lift');
+      for (const g of pickGroups()) h += `<div class="pgrp">${esc(g.title)}</div>` + g.rooms.map((r) => this.item(r)).join('');
+    }
+    $('pickList').innerHTML = h;
+  },
+  choose(id) {
+    const mode = this.mode; this.close();
+    if (mode === 'from') {
+      if (id === state.toId) { swapRoute(); return; }
+      setFrom(id);
+      if (!state.toId) { const r = roomById.get(id); if (!floorVisible(r.floor)) setFloorMode(r.floor === 0 ? 'G' : 'F'); flyToRoom(r); }
+    } else navigateTo(id);
+  },
+};
+$('rbFrom').addEventListener('click', () => Picker.open('from'));
+$('rbTo').addEventListener('click', () => Picker.open('to'));
+$('rbSwap').addEventListener('click', () => swapRoute());
+$('pickClose').addEventListener('click', () => Picker.close());
+$('pickModal').addEventListener('click', (e) => { if (e.target.id === 'pickModal') Picker.close(); });
+$('pickQ').addEventListener('input', () => Picker.render());
+$('pickQ').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') Picker.close();
+  else if (e.key === 'Enter') { const f = $('pickList').querySelector('.pit'); if (f) Picker.choose(f.dataset.id); }
+});
+$('pickList').addEventListener('click', (e) => { const b = e.target.closest('.pit'); if (b) Picker.choose(b.dataset.id); });
+function swapRoute() {
+  if (!state.toId) return;
+  const a = state.fromId, b = state.toId;
+  state.fromId = b; state.yahDist = 0; updateYah(); navigateTo(a);
+}
+function updateRouteBar() {
+  const f = roomById.get(state.fromId), to = roomById.get(state.toId);
+  $('rbFromTxt').textContent = f ? `${rn(f)} · ${f.floor === 0 ? 'G' : 'F'}` : '';
+  const tt = $('rbToTxt');
+  if (to) { tt.textContent = `${rn(to)} · ${to.floor === 0 ? 'G' : 'F'}`; tt.className = ''; }
+  else { tt.textContent = t('chooseTo'); tt.className = 'ph'; }
+  $('rbSwap').disabled = !to;
 }
 
 /* ---- quick chips ---- */
@@ -2292,7 +2412,7 @@ function init() {
   if (from) { if (roomById.has(from)) state.fromId = from; else toast(t('unknownFrom'), 3500); }
   const fr = roomById.get(state.fromId);
   if (fr.floor === 1) setFloorMode('F');
-  const tgt = sceneCentre(), R = fitRadius(84);
+  const tgt = homeTarget(), R = fitRadius(HOME_HALF);
   camera.position.copy(tgt).add(offsetFor(340, 50, R)); controls.target.copy(tgt); controls.update();
   applyLang();
   updateYah();
