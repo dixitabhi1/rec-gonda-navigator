@@ -116,6 +116,18 @@ header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10p
 .row label{font-size:12px;font-weight:700;color:var(--muted);width:42px;flex:none}
 .row select,.row .val{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit;font-size:14px;background:#fff;display:flex;align-items:center;min-width:0}
 .summary{font-size:15px;font-weight:700;margin:8px 0;color:var(--navy)}
+.peek{margin-bottom:6px}
+.peekTo{font-weight:700;font-size:15px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.peekTo small{color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stats div{background:#f1f5fb;border-radius:10px;padding:6px 8px;text-align:center;min-width:0}
+.stats b{display:block;font-size:16px;color:var(--navy);white-space:nowrap}
+.stats span{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.ft{display:flex;gap:8px;align-items:center}
+.ftRows{flex:1;min-width:0}
+.swap{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer;color:var(--navy)}
+.swap:disabled{opacity:.35;cursor:default}
+.hint.small{font-size:11.5px;margin:6px 0 0}
 .summary span{color:var(--muted);font-weight:600;font-size:13px}
 ol.steps{list-style:none;margin:6px 0 0;padding:0}
 ol.steps li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.35}
@@ -146,8 +158,31 @@ footer{background:var(--navy);color:#b8c6de;font-size:11px;text-align:center;pad
   #panelBody{padding-top:2px}
   #legend{bottom:calc(var(--peek) + 12px)}
   #walkHud{bottom:calc(var(--peek) + 12px)}
+  header{padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));gap:8px}
+  #logo{width:36px;height:36px;border-radius:10px;font-size:12px}
   .ttl h1{font-size:15px}
-  #toolbar{padding:6px 8px}
+  .ttl small{display:none}
+  .hbtn{height:38px;min-width:40px;padding:0 10px;border-radius:10px}
+  #toolbar{padding:6px 8px;gap:6px}
+  .search{flex:1 1 100%}
+  .search input{height:42px;font-size:16px}
+  .tools{gap:6px}
+  .seg button{height:34px;padding:0 10px;font-size:12.5px;min-width:38px}
+  .tbtn{height:40px;padding:0 11px;font-size:12.5px}
+  #chips{padding:0 8px 7px;gap:6px}
+  .chip{height:32px;padding:0 12px;font-size:12.5px}
+  footer{display:none}
+  #compass{width:46px;height:46px;top:10px;right:10px}
+  #legend{left:10px;font-size:11.5px;max-width:190px}
+  #legend button{min-height:36px;padding:7px 10px}
+  #panel.open{height:min(58%,520px)}
+  .row select{font-size:16px}
+  .card h2{font-size:17px}
+  .btn{min-height:44px;padding:0 13px;font-size:13.5px}
+  #results{max-height:48vh}
+}
+@media (max-width:899px) and (max-height:620px){
+  #chips{display:none}
 }
 @media print{
   body>*:not(#qrModal){display:none!important}
@@ -284,9 +319,10 @@ const CATEGORIES = {
   lab:         { en: 'Laboratory',           hi: 'प्रयोगशाला',        color: '#eaa12f' },
   workshop:    { en: 'Workshop',             hi: 'कार्यशाला',         color: '#b0602a' },
   faculty:     { en: 'Faculty Office',       hi: 'संकाय कार्यालय',    color: '#8a63c9' },
-  amenity:     { en: 'Amenity',              hi: 'सुविधा',            color: '#e0607e' },
+  amenity:     { en: 'Amenity / Toilet',     hi: 'सुविधा / शौचालय',   color: '#e0607e' },
+  service:     { en: 'Store / Service',      hi: 'भंडार / सेवा',      color: '#7d8b6a' },
   circulation: { en: 'Circulation',          hi: 'आवागमन',            color: '#8d9bb0' },
-  open:        { en: 'Courtyard (open)',     hi: 'आंगन (खुला)',       color: '#5fb84f' },
+  open:        { en: 'Open court',           hi: 'खुला आंगन',         color: '#5fb84f' },
   terrace:     { en: 'Terrace',              hi: 'छत',                color: '#c3ccd6' },
 };
 const DEPTS = {
@@ -296,275 +332,416 @@ const DEPTS = {
   workshops: { en: 'Central Workshops',              hi: 'केंद्रीय कार्यशालाएँ',             short: 'workshop' },
   cse:       { en: 'Computer Science & Engineering', hi: 'कंप्यूटर विज्ञान एवं अभियांत्रिकी', short: 'computer' },
   me:        { en: 'Mechanical Engineering',         hi: 'यांत्रिक अभियांत्रिकी',            short: 'mechanical' },
+  campus:    { en: 'Campus',                         hi: 'परिसर',                            short: 'campus' },
 };
 const WINGS = {
-  W: { en: 'West (left) wing',            hi: 'पश्चिमी विंग' },
+  W: { en: 'West (left) wing',             hi: 'पश्चिमी विंग' },
   A: { en: 'Central administrative block', hi: 'केंद्रीय प्रशासनिक खंड' },
-  E: { en: 'East (right) wing',           hi: 'पूर्वी विंग' },
+  E: { en: 'East (right) wing',            hi: 'पूर्वी विंग' },
+  C: { en: 'Campus grounds',               hi: 'परिसर मैदान' },
 };
 
-/* Column positions used below (for reference when editing):
-   West wing:  outer rooms x −49.6…−42.2 | spine corridor −42.2…−38.6 | inner rooms −38.6…−31.2
-               head halls x −57.5…−42.2 and −38.6…−23.2, z −49.5…−32.1
-               lobby x −52.5…−42.2, porch x −57.5…−52.5, z −5.35…5.35
-   East wing:  mirror image (x → −x).
-   Admin:      courtyard x ±8.55, z ±7.43; 3 m corridors around it; rooms outside these. */
+/* Positions below were measured from the architect's ground- and first-floor plans
+   (Rajiva Kumar & Associates, 25.5.16). Column positions, for reference when editing:
+   West wing  head halls x −56.5…−41.8 and −38.2…−22.8 (z −49.7…−33.1)
+              north strip (stairs, entrance, toilets) z −54.1…−49.7
+              strip of small rooms under the halls  z −32.8…−29.6
+              outer rooms x −49.2…−41.8 | corridor −41.8…−38.2 | inner rooms −38.2…−30.8
+              lobby x −52.1…−41.8, porch x −58.4…−52.1
+              lift / staircase / bus-bar room between wing and admin, x −30.6…−20.0
+   East wing  mirror image (x → −x).
+   Admin      x −17.4…17.4; courtyard x ±8.45, z ±7.4; 3 m corridors round it;
+              connecting corridors z −2.6…0.6; south row z 10.2…16.3; porch z 20.6…26.9
+   MAIN GATE  position is NOT on the drawings: edit MAIN_GATE_Z to the real distance. */
+const MAIN_GATE_Z = 150;   // metres south of the building centre (estimate; please correct)
+
 const ROOMS = [
-  // ───────────── GROUND FLOOR · ADMINISTRATIVE BLOCK ─────────────
-  { id: 'ad-ao-room', name: 'Accounts Officer Room', nameHi: 'लेखा अधिकारी कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -12, -20, -10.43), synonyms: ['accounts officer', 'finance officer'] },
-  { id: 'ad-accounts', name: 'Accounts Office', nameHi: 'लेखा कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-12, 0, -20, -10.43), synonyms: ['accounts', 'fees', 'fee counter', 'cash', 'finance', 'लेखा'] },
-  { id: 'ad-office-n', name: 'Office', nameHi: 'कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(0, 12, -20, -10.43), synonyms: ['general office', 'establishment'] },
-  { id: 'ad-admin-office', name: 'Administrative Office', nameHi: 'प्रशासनिक कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(12, 19.9, -20, -10.43), synonyms: ['administration', 'admin office'] },
-  { id: 'ad-retiring-g', name: 'Retiring Room', nameHi: 'विश्राम कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -11.55, -10.43, -5.5), synonyms: ['rest room'] },
-  { id: 'ad-steno-g', name: 'Steno', nameHi: 'आशुलिपिक कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, -5.5, -1.5), synonyms: ['stenographer', 'typist'] },
-  { id: 'ad-tp', name: 'Training & Placement Cell', nameHi: 'प्रशिक्षण एवं नियोजन प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, 1.5, 10.43), synonyms: ['placement', 'tnp', 't&p', 'tpo', 'training', 'jobs', 'internship', 'recruitment', 'प्लेसमेंट'] },
-  { id: 'ad-adm-officer', name: 'Administrative Officer', nameHi: 'प्रशासनिक अधिकारी', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, -10.43, -5.5), synonyms: ['registrar'] },
-  { id: 'ad-strong', name: 'Strong Room', nameHi: 'स्ट्रांग रूम', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, -5.5, -1.5), synonyms: ['records', 'vault'] },
-  { id: 'ad-consult-cell', name: 'Consultancy Cell', nameHi: 'परामर्शी सेवा प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, 1.5, 10.43), synonyms: ['consultancy', 'industry'] },
-  { id: 'ad-wc-sw-g', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -15.5, 10.43, 16.2), tags: ['toilet'] },
-  { id: 'ad-counsel-g', name: 'Consultancy, Counselling & Guidance Cell', nameHi: 'परामर्श, काउंसलिंग एवं मार्गदर्शन प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-15.5, -9, 10.43, 16.2), synonyms: ['counselling', 'counseling', 'guidance', 'career'] },
-  { id: 'ad-mainstair-g', name: 'Main Staircase', nameHi: 'मुख्य सीढ़ी', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-9, -5.47, 10.43, 16.2), tags: ['stair'] },
-  { id: 'admin-lobby', name: 'Entrance Lobby', nameHi: 'प्रवेश लॉबी', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-5.47, 5.47, 10.43, 16.2), node: 'AD-ELOB', qr: true, synonyms: ['reception', 'main lobby'] },
-  { id: 'ad-office-s', name: 'Office', nameHi: 'कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(5.47, 8.89, 10.43, 16.2), synonyms: ['admission', 'admissions', 'enquiry', 'inquiry', 'front office', 'प्रवेश'] },
-  { id: 'ad-vip-g', name: 'VIP Waiting Lounge', nameHi: 'वीआईपी प्रतीक्षा कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(8.89, 15.38, 10.43, 16.2), synonyms: ['vip', 'guest lounge'] },
-  { id: 'ad-wc-se-g', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(15.38, 19.9, 10.43, 16.2), tags: ['toilet'] },
-  { id: 'main-entrance', name: 'Main Entrance (Porch)', nameHi: 'मुख्य प्रवेश (पोर्च)', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-5, 5, 19.2, 26.7), node: 'AD-PORCH', qr: true, noWalls: true, synonyms: ['entrance', 'main gate', 'gate', 'porch', 'exit'] },
-  { id: 'ad-verandah', name: 'Entrance Verandah', nameHi: 'प्रवेश बरामदा', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-8, 8, 16.2, 19.2), kind: 'corridor' },
-  { id: 'ad-courtyard', name: 'Courtyard', nameHi: 'आंगन', floor: 0, wing: 'A', dept: 'admin', category: 'open', ...B(-8.55, 8.55, -7.43, 7.43), synonyms: ['lawn', 'garden', 'quadrangle'] },
+  // ═════════════ GROUND FLOOR · ADMINISTRATIVE BLOCK ═════════════
+  { id: 'ad-nentrance', name: 'North Entrance (Admin Block)', nameHi: 'उत्तरी प्रवेश (प्रशासनिक खंड)', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-1.4, 1.4, -20.8, -19.0), node: 'AD-NENT', qr: true, noWalls: true, synonyms: ['back entrance', 'north gate'] },
+  { id: 'ad-npass', name: 'North entry passage', nameHi: 'उत्तरी प्रवेश मार्ग', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-1.4, 1.4, -19.0, -10.4), kind: 'corridor' },
+  { id: 'ad-ao-room', name: 'Accounts Officer Room', nameHi: 'लेखा अधिकारी कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-17.4, -11.5, -19.0, -10.4), synonyms: ['accounts officer', 'finance officer'] },
+  { id: 'ad-accounts', name: 'Accounts Office', nameHi: 'लेखा कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-11.5, -1.4, -19.0, -10.4), synonyms: ['accounts', 'fees', 'fee counter', 'cash', 'finance', 'लेखा'] },
+  { id: 'ad-office-n', name: 'Office', nameHi: 'कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(1.4, 11.4, -19.0, -10.4), synonyms: ['general office', 'establishment'] },
+  { id: 'ad-admin-office', name: 'Administrative Office', nameHi: 'प्रशासनिक कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.4, 17.4, -19.0, -10.4), synonyms: ['administration', 'admin office'] },
+  { id: 'ad-retiring-g', name: 'Retiring Room', nameHi: 'विश्राम कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(-17.4, -11.5, -10.4, -6.2), synonyms: ['rest room'] },
+  { id: 'ad-wc-w-g', name: 'Toilet', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(-17.4, -15.5, -6.2, -2.6), tags: ['toilet'] },
+  { id: 'ad-steno-g', name: 'Steno', nameHi: 'आशुलिपिक कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-15.5, -11.5, -6.2, -2.6), synonyms: ['stenographer', 'typist'] },
+  { id: 'ad-tp', name: 'Training & Placement Cell', nameHi: 'प्रशिक्षण एवं नियोजन प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-17.4, -11.5, 0.6, 9.4), synonyms: ['placement', 'tnp', 't&p', 'tpo', 'training', 'jobs', 'internship', 'recruitment', 'प्लेसमेंट'] },
+  { id: 'ad-adm-officer', name: 'Administrative Officer', nameHi: 'प्रशासनिक अधिकारी', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.5, 17.4, -10.4, -6.2), synonyms: ['registrar'] },
+  { id: 'ad-strong', name: 'Strong Room', nameHi: 'स्ट्रांग रूम', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.5, 15.6, -6.2, -2.6), synonyms: ['records', 'vault'] },
+  { id: 'ad-wc-e-g', name: 'Toilet', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(15.6, 17.4, -6.2, -2.6), tags: ['toilet'] },
+  { id: 'ad-consult-cell', name: 'Consultancy Cell', nameHi: 'परामर्शी सेवा प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(11.5, 17.4, 0.6, 9.4), synonyms: ['consultancy', 'industry'] },
+  { id: 'ad-wc-sw-g', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(-17.4, -13.7, 10.2, 16.3), tags: ['toilet'] },
+  { id: 'ad-counsel-g', name: 'Consultancy, Counselling & Guidance Cell', nameHi: 'परामर्श, काउंसलिंग एवं मार्गदर्शन प्रकोष्ठ', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(-13.7, -7.0, 10.2, 16.3), synonyms: ['counselling', 'counseling', 'guidance', 'career'] },
+  { id: 'ad-mainstair-g', name: 'Main Staircase', nameHi: 'मुख्य सीढ़ी', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-7.0, -3.7, 10.2, 16.3), tags: ['stair'] },
+  { id: 'admin-lobby', name: 'Entrance Lobby', nameHi: 'प्रवेश लॉबी', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-3.7, 3.4, 10.2, 16.3), node: 'AD-ELOB', qr: true, synonyms: ['reception', 'main lobby'] },
+  { id: 'ad-office-s', name: 'Office', nameHi: 'कार्यालय', floor: 0, wing: 'A', dept: 'admin', category: 'admin', ...B(3.4, 7.0, 10.2, 16.3), synonyms: ['admission', 'admissions', 'enquiry', 'inquiry', 'front office', 'प्रवेश'] },
+  { id: 'ad-vip-g', name: 'V.I.P. Waiting Lounge', nameHi: 'वीआईपी प्रतीक्षा कक्ष', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(7.0, 13.7, 10.2, 16.3), synonyms: ['vip', 'guest lounge'] },
+  { id: 'ad-wc-se-g', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'A', dept: 'admin', category: 'amenity', ...B(13.7, 17.4, 10.2, 16.3), tags: ['toilet'] },
+  { id: 'ad-verandah', name: 'Entrance verandah', nameHi: 'प्रवेश बरामदा', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-11, 11, 16.3, 18.6), kind: 'corridor' },
+  { id: 'main-entrance', name: 'Main Entrance (Porch)', nameHi: 'मुख्य प्रवेश (पोर्च)', floor: 0, wing: 'A', dept: 'admin', category: 'circulation', ...B(-5, 5, 20.6, 26.9), node: 'AD-PORCH', qr: true, noWalls: true, synonyms: ['entrance', 'porch', 'front door'] },
+  { id: 'ad-courtyard', name: 'Courtyard', nameHi: 'आंगन', floor: 0, wing: 'A', dept: 'admin', category: 'open', ...B(-8.45, 8.45, -7.4, 7.4), synonyms: ['lawn', 'garden', 'quadrangle'] },
+  { id: 'main-gate', name: 'Main Gate', nameHi: 'मुख्य द्वार', floor: 0, wing: 'C', dept: 'campus', category: 'circulation', ...B(-7, 7, MAIN_GATE_Z - 2, MAIN_GATE_Z + 2), node: 'MAIN-GATE', qr: true, noWalls: true, synonyms: ['gate', 'campus gate', 'main gate', 'गेट', 'द्वार'] },
+  // junctions between admin and wings (both floors listed separately below)
+  { id: 'jw-busbar-g', name: 'Bus Bar Room', nameHi: 'बस बार कक्ष', floor: 0, wing: 'W', dept: 'admin', category: 'service', ...B(-22.7, -20.0, -6.0, -2.6), synonyms: ['electrical room'] },
+  { id: 'jw-stair-g', name: 'Staircase (west junction)', nameHi: 'सीढ़ी (पश्चिमी संगम)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-27.8, -22.8, -8.0, -2.6), tags: ['stair'] },
+  { id: 'jw-lift-g', name: 'Lift (west)', nameHi: 'लिफ्ट (पश्चिम)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-30.6, -27.9, -6.0, -2.6), tags: ['lift'], synonyms: ['elevator'] },
+  { id: 'je-busbar-g', name: 'Bus Bar Room', nameHi: 'बस बार कक्ष', floor: 0, wing: 'E', dept: 'admin', category: 'service', ...B(20.0, 22.7, -6.0, -2.6), synonyms: ['electrical room'] },
+  { id: 'je-stair-g', name: 'Staircase (east junction)', nameHi: 'सीढ़ी (पूर्वी संगम)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(22.8, 27.8, -8.0, -2.6), tags: ['stair'] },
+  { id: 'je-lift-g', name: 'Lift (east)', nameHi: 'लिफ्ट (पूर्व)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(27.9, 30.6, -6.0, -2.6), tags: ['lift'], synonyms: ['elevator'] },
 
-  // ───────────── GROUND FLOOR · WEST WING · CIVIL ENGINEERING ─────────────
-  { id: 'cv-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-57.5, -49.6, -54.3, -49.5), tags: ['stair'] },
-  { id: 'cv-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-31.2, -23.2, -54.3, -49.5), tags: ['toilet'] },
-  { id: 'cv-seminar', name: 'Seminar Room', nameHi: 'सेमिनार कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-57.5, -42.2, -49.5, -32.1), synonyms: ['seminar hall', 'auditorium'] },
-  { id: 'cv-library', name: 'Library', nameHi: 'पुस्तकालय', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-38.6, -23.2, -49.5, -32.1), synonyms: ['books', 'reading room'] },
-  { id: 'cv-transport', name: 'Transportation Lab', nameHi: 'परिवहन प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.6, -42.2, -28, -18), synonyms: ['highway', 'traffic'] },
-  { id: 'cv-survey', name: 'Surveying Lab', nameHi: 'सर्वेक्षण प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.6, -31.2, -28, -18), synonyms: ['survey'] },
-  { id: 'cv-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, -18, -14.6), synonyms: ['faculty', 'teacher'] },
-  { id: 'cv-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
-  { id: 'cv-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
-  { id: 'cv-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-38.6, -31.2, -18, -12.5), synonyms: ['hod', 'head of department'] },
-  { id: 'cv-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-38.6, -31.2, -12.5, -6.5) },
-  { id: 'jw-stair-g', name: 'Staircase (west junction)', nameHi: 'सीढ़ी (पश्चिमी संगम)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-38.6, -35, -6.5, -1.5), tags: ['stair'] },
-  { id: 'jw-lift-g', name: 'Lift (west)', nameHi: 'लिफ्ट (पश्चिम)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-35, -31.2, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
-  { id: 'civil-lobby', name: 'Lobby (Civil Engg.)', nameHi: 'लॉबी (सिविल)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-52.5, -42.2, -5.35, 5.35), node: 'LW-LOB', qr: true, synonyms: ['west lobby'] },
-  { id: 'west-porch', name: 'West Porch (entrance)', nameHi: 'पश्चिमी पोर्च (प्रवेश)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-57.5, -52.5, -4, 4), node: 'LW-PORCH', qr: true, noWalls: true, synonyms: ['west entrance', 'civil entrance'] },
-  { id: 'cv-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 0, wing: 'W', dept: 'civil', category: 'admin', ...B(-49.6, -42.2, 5.35, 10), synonyms: ['department office'] },
-  { id: 'cv-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, 10, 14), synonyms: ['faculty'] },
-  { id: 'cv-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-49.6, -42.2, 14, 18), synonyms: ['faculty'] },
-  { id: 'cv-structural', name: 'Civil / Structural Engg. Lab', nameHi: 'सिविल / संरचना अभियांत्रिकी प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.6, -42.2, 18, 39.1), synonyms: ['structures', 'concrete'] },
-  { id: 'cv-env', name: 'Environmental Lab', nameHi: 'पर्यावरण प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.6, -42.2, 39.1, 49.1), synonyms: ['environment'] },
-  { id: 'cv-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-49.6, -42.2, 49.1, 54.3), tags: ['stair'] },
-  { id: 'cv-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-38.6, -31.2, 1.5, 7.5) },
-  { id: 'cv-geotech', name: 'Geotech Lab', nameHi: 'भू-तकनीकी प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.6, -31.2, 7.5, 17.5), synonyms: ['soil', 'geotechnical'] },
-  { id: 'cv-som', name: 'Strength of Materials Lab', nameHi: 'पदार्थ सामर्थ्य प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.6, -31.2, 17.5, 37.6), synonyms: ['som', 'materials testing'] },
-  { id: 'cv-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-38.6, -31.2, 37.6, 44.6), tags: ['toilet'] },
+  // ═════════════ GROUND FLOOR · WEST WING · CIVIL ENGINEERING ═════════════
+  { id: 'cv-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-56.5, -51.5, -54.1, -49.7), tags: ['stair'] },
+  { id: 'cv-nentrance', name: 'North Entrance (Civil)', nameHi: 'उत्तरी प्रवेश (सिविल)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-43.6, -36.4, -57.4, -54.1), node: 'LW-NENT', qr: true, noWalls: true },
+  { id: 'cv-she-n', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-31.9, -27.8, -54.1, -49.7), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'cv-he-n', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-27.8, -22.8, -54.1, -49.7), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
+  { id: 'cv-seminar', name: 'Seminar Room', nameHi: 'सेमिनार कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-56.5, -41.8, -49.7, -33.1), synonyms: ['seminar hall', 'auditorium'] },
+  { id: 'cv-library', name: 'Library', nameHi: 'पुस्तकालय', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-38.2, -22.8, -49.7, -33.1), synonyms: ['books', 'reading room'] },
+  { id: 'cv-wc-hall', name: 'Toilets (Seminar block)', nameHi: 'शौचालय (सेमिनार खंड)', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-56.5, -53.2, -32.8, -29.6), tags: ['toilet'] },
+  { id: 'cv-room', name: 'Room', nameHi: 'कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'service', ...B(-53.2, -50.6, -32.8, -29.6) },
+  { id: 'cv-store', name: 'Store Room', nameHi: 'भंडार कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'service', ...B(-50.6, -44.4, -32.8, -29.6), synonyms: ['store'] },
+  { id: 'cv-pantry-n', name: 'Pantry', nameHi: 'पैंट्री', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-44.4, -41.8, -32.8, -29.6) },
+  { id: 'cv-locker', name: 'Locker Room', nameHi: 'लॉकर कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'service', ...B(-38.2, -35.3, -32.8, -29.6), synonyms: ['bags', 'cloak room'] },
+  { id: 'cv-librarian', name: 'Librarian Room', nameHi: 'पुस्तकालयाध्यक्ष कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-35.3, -29.7, -32.8, -29.6), synonyms: ['librarian'] },
+  { id: 'cv-binder', name: 'Book Binder', nameHi: 'जिल्दसाज़ी कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'service', ...B(-29.7, -26.6, -32.8, -29.6), synonyms: ['binding'] },
+  { id: 'cv-wc-lib', name: 'Toilets (Library block)', nameHi: 'शौचालय (पुस्तकालय खंड)', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-26.6, -22.8, -32.8, -29.6), tags: ['toilet'] },
+  { id: 'cv-transport', name: 'Transportation Lab', nameHi: 'परिवहन प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.2, -41.8, -25.9, -15.9), synonyms: ['highway', 'traffic'] },
+  { id: 'cv-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-47.8, -41.8, -15.9, -12.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'cv-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-47.8, -41.8, -12.8, -9.7), synonyms: ['faculty', 'teacher'] },
+  { id: 'cv-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-47.8, -41.8, -9.7, -6.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'civil-lobby', name: 'Lobby (Civil Engg.)', nameHi: 'लॉबी (सिविल)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-52.1, -41.8, -6.6, 3.8), node: 'LW-LOB', qr: true, synonyms: ['west lobby'] },
+  { id: 'west-porch', name: 'West Porch (entrance)', nameHi: 'पश्चिमी पोर्च (प्रवेश)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-58.4, -52.1, -3.5, 0.9), node: 'LW-PORCH', qr: true, noWalls: true, synonyms: ['west entrance', 'civil entrance'] },
+  { id: 'cv-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-47.8, -41.8, 3.9, 8.6), synonyms: ['faculty'] },
+  { id: 'cv-rtoilet', name: 'Toilets (Reader rooms)', nameHi: 'शौचालय (रीडर कक्ष)', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-49.2, -47.8, 6.0, 10.6), tags: ['toilet'] },
+  { id: 'cv-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-47.8, -41.8, 8.6, 13.2), synonyms: ['faculty'] },
+  { id: 'cv-structural', name: 'Civil / Structural Engg. Lab', nameHi: 'सिविल / संरचना अभियांत्रिकी प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.2, -41.8, 13.6, 34.7), synonyms: ['structures', 'concrete'] },
+  { id: 'cv-court1', name: 'Open court', nameHi: 'खुला आंगन', floor: 0, wing: 'W', dept: 'civil', category: 'open', ...B(-49.2, -41.8, 34.7, 39.4), kind: 'void' },
+  { id: 'cv-env', name: 'Environmental Lab', nameHi: 'पर्यावरण प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-49.2, -41.8, 39.4, 49.4), synonyms: ['environment'] },
+  { id: 'cv-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-49.2, -41.8, 49.4, 53.6), tags: ['stair'] },
+  { id: 'cv-sentrance', name: 'South Entrance (Civil)', nameHi: 'दक्षिणी प्रवेश (सिविल)', floor: 0, wing: 'W', dept: 'civil', category: 'circulation', ...B(-43.6, -36.4, 53.6, 57.2), node: 'LW-SENT', qr: true, noWalls: true },
+  { id: 'cv-survey', name: 'Surveying Lab', nameHi: 'सर्वेक्षण प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.2, -30.8, -25.9, -15.9), synonyms: ['survey'] },
+  { id: 'cv-hod', name: 'H.O.D. Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-38.2, -30.8, -15.9, -12.7), synonyms: ['hod', 'head of department'] },
+  { id: 'cv-ante', name: 'Ante Room', nameHi: 'एंटे रूम', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-38.2, -34.1, -12.7, -9.4), synonyms: ['waiting hod'] },
+  { id: 'cv-hodwc', name: 'Toilet (H.O.D.)', nameHi: 'शौचालय (विभागाध्यक्ष)', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-34.1, -30.8, -12.7, -9.4), tags: ['toilet'] },
+  { id: 'cv-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'academic', ...B(-38.2, -30.8, -9.4, -2.6) },
+  { id: 'cv-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 0, wing: 'W', dept: 'civil', category: 'admin', ...B(-38.2, -30.8, 0.6, 6.7), synonyms: ['department office'] },
+  { id: 'cv-pantry', name: 'Pantry', nameHi: 'पैंट्री', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-38.2, -33.0, 6.7, 8.4) },
+  { id: 'cv-staffwc', name: 'Toilet (Staff)', nameHi: 'शौचालय (स्टाफ)', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-33.0, -30.8, 6.7, 8.4), tags: ['toilet'] },
+  { id: 'cv-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 0, wing: 'W', dept: 'civil', category: 'faculty', ...B(-38.2, -30.8, 8.4, 13.2) },
+  { id: 'cv-geotech', name: 'Geotech Lab', nameHi: 'भू-तकनीकी प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.2, -30.8, 13.6, 23.0), synonyms: ['soil', 'geotechnical'] },
+  { id: 'cv-court2', name: 'Open court', nameHi: 'खुला आंगन', floor: 0, wing: 'W', dept: 'civil', category: 'open', ...B(-38.2, -30.8, 23.0, 26.9), kind: 'void' },
+  { id: 'cv-som', name: 'Strength of Materials Lab', nameHi: 'पदार्थ सामर्थ्य प्रयोगशाला', floor: 0, wing: 'W', dept: 'civil', category: 'lab', ...B(-38.2, -30.8, 26.9, 47.0), synonyms: ['som', 'materials testing'] },
+  { id: 'cv-she-s', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-38.2, -30.8, 47.0, 50.3), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'cv-he-s', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 0, wing: 'W', dept: 'civil', category: 'amenity', ...B(-38.2, -30.8, 50.3, 53.6), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
 
-  // ───────────── GROUND FLOOR · EAST WING · ELECTRICAL ENGG. + WORKSHOPS ─────────────
-  { id: 'ee-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(49.6, 57.5, -54.3, -49.5), tags: ['stair'] },
-  { id: 'ee-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(23.2, 31.2, -54.3, -49.5), tags: ['toilet'] },
-  { id: 'ws-machinery', name: 'Machinery Shop', nameHi: 'मशीनरी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(23.2, 38.6, -49.5, -43.7), synonyms: ['machine shop', 'lathe'] },
-  { id: 'ws-carpentry', name: 'Carpentry Shop', nameHi: 'बढ़ईगीरी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(23.2, 38.6, -43.7, -37.9), synonyms: ['wood'] },
-  { id: 'ee-hydraulics', name: 'Hydraulics / Fluid Mechanics Lab', nameHi: 'हाइड्रॉलिक्स / तरल यांत्रिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'workshops', category: 'lab', ...B(23.2, 38.6, -37.9, -32.1), synonyms: ['fluid', 'fm lab'] },
-  { id: 'ws-blacksmith', name: 'Blacksmith Shop', nameHi: 'लोहारी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -49.5, -45.15), synonyms: ['smithy', 'forging'] },
-  { id: 'ws-foundry', name: 'Foundry Shop', nameHi: 'ढलाई शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -45.15, -40.8), synonyms: ['casting'] },
-  { id: 'ws-welding', name: 'Welding Shop', nameHi: 'वेल्डिंग शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -40.8, -36.45) },
-  { id: 'ws-sheet', name: 'Sheet Moulding Shop', nameHi: 'शीट मोल्डिंग शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(42.2, 57.5, -36.45, -32.1), synonyms: ['sheet metal'] },
-  { id: 'ee-electronics', name: 'Electronics Lab', nameHi: 'इलेक्ट्रॉनिक्स प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(31.2, 38.6, -28, -18) },
-  { id: 'ee-cnc', name: 'CNC Lab', nameHi: 'सीएनसी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, -28, -18), synonyms: ['cnc'] },
-  { id: 'ee-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, -18, -14.6), synonyms: ['faculty', 'teacher'] },
-  { id: 'ee-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
-  { id: 'ee-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
-  { id: 'ee-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(31.2, 38.6, -18, -12.5), synonyms: ['hod', 'head of department'] },
-  { id: 'ee-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'academic', ...B(31.2, 38.6, -12.5, -6.5) },
-  { id: 'je-stair-g', name: 'Staircase (east junction)', nameHi: 'सीढ़ी (पूर्वी संगम)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(35, 38.6, -6.5, -1.5), tags: ['stair'] },
-  { id: 'je-lift-g', name: 'Lift (east)', nameHi: 'लिफ्ट (पूर्व)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(31.2, 35, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
-  { id: 'ee-lobby', name: 'Lobby (Electrical Engg.)', nameHi: 'लॉबी (विद्युत)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(42.2, 52.5, -5.35, 5.35), node: 'RW-LOB', qr: true, synonyms: ['east lobby'] },
-  { id: 'east-porch', name: 'East Porch (entrance)', nameHi: 'पूर्वी पोर्च (प्रवेश)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(52.5, 57.5, -4, 4), node: 'RW-PORCH', qr: true, noWalls: true, synonyms: ['east entrance', 'electrical entrance'] },
-  { id: 'ee-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 0, wing: 'E', dept: 'ee', category: 'admin', ...B(42.2, 49.6, 5.35, 10), synonyms: ['department office'] },
-  { id: 'ee-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, 10, 14), synonyms: ['faculty'] },
-  { id: 'ee-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(42.2, 49.6, 14, 18), synonyms: ['faculty'] },
-  { id: 'ee-chem', name: 'Chemistry Lab', nameHi: 'रसायन विज्ञान प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, 18, 28), synonyms: ['chemistry'] },
-  { id: 'ee-physics', name: 'Physics Lab', nameHi: 'भौतिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, 28, 38), synonyms: ['physics'] },
-  { id: 'ee-thermo', name: 'Thermodynamics Lab', nameHi: 'ऊष्मागतिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(42.2, 49.6, 39, 49.1), synonyms: ['thermal', 'heat engines'] },
-  { id: 'ee-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(42.2, 49.6, 49.1, 54.3), tags: ['stair'] },
-  { id: 'ee-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(31.2, 38.6, 1.5, 7.5) },
-  { id: 'ee-control', name: 'Control Systems Lab', nameHi: 'नियंत्रण प्रणाली प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(31.2, 38.6, 7.5, 17.5), synonyms: ['control'] },
-  { id: 'ee-machines', name: 'Electrical Machines Lab', nameHi: 'विद्युत मशीन प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(31.2, 38.6, 17.5, 37.6), synonyms: ['machines', 'motors'] },
-  { id: 'ee-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(31.2, 38.6, 37.6, 44.6), tags: ['toilet'] },
+  // ═════════════ GROUND FLOOR · EAST WING · ELECTRICAL ENGG. + WORKSHOPS ═════════════
+  { id: 'ee-he-n', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 0, wing: 'E', dept: 'workshops', category: 'amenity', ...B(22.8, 26.7, -54.1, -49.7), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
+  { id: 'ee-she-n', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 0, wing: 'E', dept: 'workshops', category: 'amenity', ...B(26.7, 31.9, -54.1, -49.7), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'ee-nentrance', name: 'North Entrance (Workshops)', nameHi: 'उत्तरी प्रवेश (कार्यशाला)', floor: 0, wing: 'E', dept: 'workshops', category: 'circulation', ...B(36.4, 43.6, -57.4, -54.1), node: 'RW-NENT', qr: true, noWalls: true },
+  { id: 'ee-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 0, wing: 'E', dept: 'workshops', category: 'circulation', ...B(51.5, 56.5, -54.1, -49.7), tags: ['stair'] },
+  { id: 'ws-machinery', name: 'Machinery Shop', nameHi: 'मशीनरी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(22.8, 38.2, -49.7, -43.6), synonyms: ['machine shop', 'lathe'] },
+  { id: 'ws-carpentry', name: 'Carpentry Shop', nameHi: 'बढ़ईगीरी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(22.8, 38.2, -43.6, -36.7), synonyms: ['wood'] },
+  { id: 'ee-hydraulics', name: 'Hydraulics / Fluid Mechanics Lab', nameHi: 'हाइड्रॉलिक्स / तरल यांत्रिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'workshops', category: 'lab', ...B(22.8, 38.2, -36.7, -29.4), synonyms: ['fluid', 'fm lab'] },
+  { id: 'ws-blacksmith', name: 'Blacksmith Shop', nameHi: 'लोहारी शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(41.8, 56.5, -49.7, -44.6), synonyms: ['smithy', 'forging'] },
+  { id: 'ws-foundry', name: 'Foundry Shop', nameHi: 'ढलाई शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(41.8, 56.5, -44.6, -39.7), synonyms: ['casting'] },
+  { id: 'ws-welding', name: 'Welding Shop', nameHi: 'वेल्डिंग शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(41.8, 56.5, -39.7, -34.9) },
+  { id: 'ws-sheet', name: 'Sheet Moulding Shop', nameHi: 'शीट मोल्डिंग शॉप', floor: 0, wing: 'E', dept: 'workshops', category: 'workshop', ...B(41.8, 56.5, -34.9, -29.4), synonyms: ['sheet metal'] },
+  { id: 'ee-electronics', name: 'Electronics Lab', nameHi: 'इलेक्ट्रॉनिक्स प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(30.8, 38.2, -25.9, -15.9) },
+  { id: 'ee-hod', name: 'H.O.D. Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(30.8, 38.2, -15.9, -12.7), synonyms: ['hod', 'head of department'] },
+  { id: 'ee-hodwc', name: 'Toilet (H.O.D.)', nameHi: 'शौचालय (विभागाध्यक्ष)', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(30.8, 34.1, -12.7, -9.4), tags: ['toilet'] },
+  { id: 'ee-ante', name: 'Ante Room', nameHi: 'एंटे रूम', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(34.1, 38.2, -12.7, -9.4) },
+  { id: 'ee-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'academic', ...B(30.8, 38.2, -9.4, -2.6) },
+  { id: 'ee-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 0, wing: 'E', dept: 'ee', category: 'admin', ...B(30.8, 38.2, 0.6, 6.7), synonyms: ['department office'] },
+  { id: 'ee-staffwc', name: 'Toilet (Staff)', nameHi: 'शौचालय (स्टाफ)', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(30.8, 33.0, 6.7, 8.4), tags: ['toilet'] },
+  { id: 'ee-pantry', name: 'Pantry', nameHi: 'पैंट्री', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(33.0, 38.2, 6.7, 8.4) },
+  { id: 'ee-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(30.8, 38.2, 8.4, 13.2) },
+  { id: 'ee-control', name: 'Control System Lab', nameHi: 'नियंत्रण प्रणाली प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(30.8, 38.2, 13.6, 23.0), synonyms: ['control'] },
+  { id: 'ee-court2', name: 'Open court', nameHi: 'खुला आंगन', floor: 0, wing: 'E', dept: 'ee', category: 'open', ...B(30.8, 38.2, 23.0, 26.9), kind: 'void' },
+  { id: 'ee-machines', name: 'Electrical Machine Lab', nameHi: 'विद्युत मशीन प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(30.8, 38.2, 26.9, 47.0), synonyms: ['machines', 'motors'] },
+  { id: 'ee-she-s', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(30.8, 38.2, 47.0, 50.3), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'ee-he-s', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(30.8, 38.2, 50.3, 53.6), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
+  { id: 'ee-cnc', name: 'C.N.C. Lab', nameHi: 'सीएनसी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(41.8, 49.2, -25.9, -15.9), synonyms: ['cnc'] },
+  { id: 'ee-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(41.8, 47.8, -15.9, -12.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'ee-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(41.8, 47.8, -12.8, -9.7), synonyms: ['faculty', 'teacher'] },
+  { id: 'ee-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(41.8, 47.8, -9.7, -6.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'ee-lobby', name: 'Lobby (Electrical Engg.)', nameHi: 'लॉबी (विद्युत)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(41.8, 52.1, -6.6, 3.8), node: 'RW-LOB', qr: true, synonyms: ['east lobby'] },
+  { id: 'east-porch', name: 'East Porch (entrance)', nameHi: 'पूर्वी पोर्च (प्रवेश)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(52.1, 58.4, -3.5, 0.9), node: 'RW-PORCH', qr: true, noWalls: true, synonyms: ['east entrance', 'electrical entrance'] },
+  { id: 'ee-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(41.8, 47.8, 3.9, 8.6), synonyms: ['faculty'] },
+  { id: 'ee-rtoilet', name: 'Toilets (Reader rooms)', nameHi: 'शौचालय (रीडर कक्ष)', floor: 0, wing: 'E', dept: 'ee', category: 'amenity', ...B(47.8, 49.2, 6.0, 10.6), tags: ['toilet'] },
+  { id: 'ee-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 0, wing: 'E', dept: 'ee', category: 'faculty', ...B(41.8, 47.8, 8.6, 13.2), synonyms: ['faculty'] },
+  { id: 'ee-chem', name: 'Chemistry Lab', nameHi: 'रसायन विज्ञान प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(41.8, 49.2, 13.6, 23.3), synonyms: ['chemistry'] },
+  { id: 'ee-physics', name: 'Physics Lab', nameHi: 'भौतिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(41.8, 49.2, 23.6, 33.1), synonyms: ['physics'] },
+  { id: 'ee-court1', name: 'Open court', nameHi: 'खुला आंगन', floor: 0, wing: 'E', dept: 'ee', category: 'open', ...B(41.8, 49.2, 33.1, 39.4), kind: 'void' },
+  { id: 'ee-thermo', name: 'Thermodynamics Lab', nameHi: 'ऊष्मागतिकी प्रयोगशाला', floor: 0, wing: 'E', dept: 'ee', category: 'lab', ...B(41.8, 49.3, 39.4, 49.4), synonyms: ['thermal', 'heat engines'] },
+  { id: 'ee-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(41.8, 49.2, 49.4, 53.6), tags: ['stair'] },
+  { id: 'ee-sentrance', name: 'South Entrance (Electrical)', nameHi: 'दक्षिणी प्रवेश (विद्युत)', floor: 0, wing: 'E', dept: 'ee', category: 'circulation', ...B(36.4, 43.6, 53.6, 57.2), node: 'RW-SENT', qr: true, noWalls: true },
 
-  // ───────────── FIRST FLOOR · ADMINISTRATIVE BLOCK ─────────────
-  { id: 'ad-retiring-f', name: 'Retiring Room', nameHi: 'विश्राम कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -13.9, -20, -10.43) },
-  { id: 'ad-conference', name: 'Conference Hall', nameHi: 'सम्मेलन कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-13.9, 5.2, -20, -10.43), synonyms: ['meeting hall', 'conference'] },
-  { id: 'ad-store', name: 'Store', nameHi: 'भंडार कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(5.2, 10.1, -20, -10.43) },
-  { id: 'ad-pantry', name: 'Pantry', nameHi: 'पैंट्री', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(10.1, 15, -20, -10.43), synonyms: ['kitchen'] },
-  { id: 'ad-vip-f', name: 'VIP Waiting', nameHi: 'वीआईपी प्रतीक्षा', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(15, 19.9, -20, -10.43), synonyms: ['vip'] },
-  { id: 'ad-principal', name: "Principal's Room", nameHi: 'प्रधानाचार्य कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, -10.43, -4.5), synonyms: ['principal', 'director', 'head of institution', 'प्रधानाचार्य', 'प्रिंसिपल'] },
-  { id: 'ad-steno-f', name: 'Steno (Principal)', nameHi: 'आशुलिपिक (प्रधानाचार्य)', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-19.9, -11.55, -4.5, -1.5), synonyms: ['pa to principal'] },
-  { id: 'ad-waiting', name: 'Waiting / Visitors Room', nameHi: 'प्रतीक्षा / आगंतुक कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -11.55, 1.5, 10.43), synonyms: ['visitors', 'guests'] },
-  { id: 'ad-stationery', name: 'Stationery Store & Reprography', nameHi: 'लेखन सामग्री भंडार एवं प्रतिलिपि', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, -10.43, -5.5), synonyms: ['xerox', 'photocopy', 'print', 'stationery'] },
-  { id: 'ad-sick', name: 'Sick Room', nameHi: 'चिकित्सा कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(11.55, 19.9, -5.5, -1.5), synonyms: ['medical', 'first aid', 'doctor', 'dispensary'] },
-  { id: 'ad-board', name: 'Board Room', nameHi: 'बोर्ड कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(11.55, 19.9, 1.5, 10.43), synonyms: ['meeting'] },
-  { id: 'ad-wc-sw-f', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-19.9, -15.5, 10.43, 16.2), tags: ['toilet'] },
-  { id: 'ad-counsel-f', name: 'Consultancy, Counselling & Guidance Cell', nameHi: 'परामर्श, काउंसलिंग एवं मार्गदर्शन प्रकोष्ठ', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-15.5, -9, 10.43, 16.2), synonyms: ['counselling', 'guidance'] },
-  { id: 'ad-mainstair-f', name: 'Main Staircase', nameHi: 'मुख्य सीढ़ी', floor: 1, wing: 'A', dept: 'admin', category: 'circulation', ...B(-9, -5.47, 10.43, 16.2), tags: ['stair'] },
-  { id: 'admin-lobby-f', name: 'First Floor Lobby (Admin)', nameHi: 'प्रथम तल लॉबी (प्रशासन)', floor: 1, wing: 'A', dept: 'admin', category: 'circulation', ...B(-5.47, 5.47, 10.43, 16.2), node: 'AD-ELOB', qr: true },
-  { id: 'ad-confidential', name: 'Confidential Room', nameHi: 'गोपनीय कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(5.47, 15.38, 10.43, 16.2), synonyms: ['exam cell', 'confidential'] },
-  { id: 'ad-wc-se-f', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(15.38, 19.9, 10.43, 16.2), tags: ['toilet'] },
-  { id: 'ad-terrace', name: 'Terrace (over main porch)', nameHi: 'छत (मुख्य पोर्च के ऊपर)', floor: 1, wing: 'A', dept: 'admin', category: 'terrace', ...B(-5, 5, 16.2, 26.7), node: 'AD-PORCH' },
+  // ═════════════ FIRST FLOOR · ADMINISTRATIVE BLOCK ═════════════
+  { id: 'ad-wc-nw-f', name: 'Toilet', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-17.4, -15.8, -19.0, -15.4), tags: ['toilet'] },
+  { id: 'ad-retiring-f', name: 'Retiring Room', nameHi: 'विश्राम कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-15.8, -11.5, -19.0, -15.4) },
+  { id: 'ad-principal', name: "Principal's Room", nameHi: 'प्रधानाचार्य कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-17.4, -11.5, -15.4, -6.2), synonyms: ['principal', 'director', 'head of institution', 'प्रधानाचार्य', 'प्रिंसिपल'] },
+  { id: 'ad-steno-f', name: 'Steno (Principal)', nameHi: 'आशुलिपिक (प्रधानाचार्य)', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-17.4, -11.5, -6.2, -2.6), synonyms: ['pa to principal'] },
+  { id: 'ad-waiting', name: 'Waiting / Visitors Room', nameHi: 'प्रतीक्षा / आगंतुक कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-17.4, -11.5, 0.6, 9.4), synonyms: ['visitors', 'guests'] },
+  { id: 'ad-conference', name: 'Conference Hall', nameHi: 'सम्मेलन कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-11.5, 7.2, -19.0, -10.4), synonyms: ['meeting hall', 'conference'] },
+  { id: 'ad-wc-n-f', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(7.2, 11.4, -19.0, -15.0), tags: ['toilet'] },
+  { id: 'ad-store', name: 'Store', nameHi: 'भंडार कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'service', ...B(7.2, 11.4, -15.0, -12.7) },
+  { id: 'ad-pantry', name: 'Pantry', nameHi: 'पैंट्री', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(7.2, 11.4, -12.7, -10.4), synonyms: ['kitchen'] },
+  { id: 'ad-vip-f', name: 'VIP Waiting', nameHi: 'वीआईपी प्रतीक्षा', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(11.4, 17.4, -19.0, -9.4), synonyms: ['vip'] },
+  { id: 'ad-stationery', name: 'Stationery Store & Reprography', nameHi: 'लेखन सामग्री भंडार एवं प्रतिलिपि', floor: 1, wing: 'A', dept: 'admin', category: 'service', ...B(11.5, 17.4, -9.4, -6.2), synonyms: ['xerox', 'photocopy', 'print', 'stationery'] },
+  { id: 'ad-sick', name: 'Sick Room', nameHi: 'चिकित्सा कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(11.5, 15.6, -6.2, -2.6), synonyms: ['medical', 'first aid', 'doctor', 'dispensary'] },
+  { id: 'ad-wc-e-f', name: 'Toilet', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(15.6, 17.4, -6.2, -2.6), tags: ['toilet'] },
+  { id: 'ad-board', name: 'Board Room', nameHi: 'बोर्ड कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(11.5, 17.4, 0.6, 9.4), synonyms: ['meeting'] },
+  { id: 'ad-wc-sw-f', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(-17.4, -13.7, 10.2, 16.3), tags: ['toilet'] },
+  { id: 'ad-counsel-f', name: 'Consultancy, Counselling & Guidance Cell', nameHi: 'परामर्श, काउंसलिंग एवं मार्गदर्शन प्रकोष्ठ', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(-13.7, -7.0, 10.2, 16.3), synonyms: ['counselling', 'guidance'] },
+  { id: 'ad-mainstair-f', name: 'Main Staircase', nameHi: 'मुख्य सीढ़ी', floor: 1, wing: 'A', dept: 'admin', category: 'circulation', ...B(-7.0, -3.7, 10.2, 16.3), tags: ['stair'] },
+  { id: 'admin-lobby-f', name: 'First Floor Lobby (Admin)', nameHi: 'प्रथम तल लॉबी (प्रशासन)', floor: 1, wing: 'A', dept: 'admin', category: 'circulation', ...B(-3.7, 3.4, 10.2, 16.3), node: 'AD-ELOB', qr: true },
+  { id: 'ad-confidential', name: 'Confidential Room', nameHi: 'गोपनीय कक्ष', floor: 1, wing: 'A', dept: 'admin', category: 'admin', ...B(3.4, 13.7, 10.2, 16.3), synonyms: ['exam cell', 'confidential'] },
+  { id: 'ad-wc-se-f', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'A', dept: 'admin', category: 'amenity', ...B(13.7, 17.4, 10.2, 16.3), tags: ['toilet'] },
+  { id: 'ad-terrace', name: 'Terrace (over main porch)', nameHi: 'छत (मुख्य पोर्च के ऊपर)', floor: 1, wing: 'A', dept: 'admin', category: 'terrace', ...B(-5, 5, 16.3, 26.9), node: 'AD-PORCH' },
+  { id: 'jw-busbar-f', name: 'Bus Bar Room', nameHi: 'बस बार कक्ष', floor: 1, wing: 'W', dept: 'admin', category: 'service', ...B(-22.7, -20.0, -6.0, -2.6), synonyms: ['electrical room'] },
+  { id: 'jw-stair-f', name: 'Staircase (west junction)', nameHi: 'सीढ़ी (पश्चिमी संगम)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-27.8, -22.8, -8.0, -2.6), tags: ['stair'] },
+  { id: 'jw-lift-f', name: 'Lift (west)', nameHi: 'लिफ्ट (पश्चिम)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-30.6, -27.9, -6.0, -2.6), tags: ['lift'], synonyms: ['elevator'] },
+  { id: 'je-busbar-f', name: 'Bus Bar Room', nameHi: 'बस बार कक्ष', floor: 1, wing: 'E', dept: 'admin', category: 'service', ...B(20.0, 22.7, -6.0, -2.6), synonyms: ['electrical room'] },
+  { id: 'je-stair-f', name: 'Staircase (east junction)', nameHi: 'सीढ़ी (पूर्वी संगम)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(22.8, 27.8, -8.0, -2.6), tags: ['stair'] },
+  { id: 'je-lift-f', name: 'Lift (east)', nameHi: 'लिफ्ट (पूर्व)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(27.9, 30.6, -6.0, -2.6), tags: ['lift'], synonyms: ['elevator'] },
 
-  // ───────────── FIRST FLOOR · WEST WING · COMPUTER SCIENCE & ENGG. ─────────────
-  { id: 'cs-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-57.5, -49.6, -54.3, -49.5), tags: ['stair'] },
-  { id: 'cs-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-31.2, -23.2, -54.3, -49.5), tags: ['toilet'] },
-  { id: 'cs-computer', name: 'Computer Centre', nameHi: 'कंप्यूटर केंद्र', floor: 1, wing: 'W', dept: 'cse', category: 'lab', ...B(-57.5, -42.2, -49.5, -32.1), synonyms: ['computer lab', 'computer center'] },
-  { id: 'cs-cyber', name: 'Cyber Café', nameHi: 'साइबर कैफ़े', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.6, -23.2, -49.5, -32.1), synonyms: ['internet', 'cyber cafe', 'wifi'] },
-  { id: 'cs-cr1', name: 'Classroom 1', nameHi: 'कक्षा 1', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, -28, -18), synonyms: ['class', 'lecture hall'] },
-  { id: 'cs-cr2', name: 'Classroom 2', nameHi: 'कक्षा 2', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.6, -31.2, -28, -18), synonyms: ['class', 'lecture hall'] },
-  { id: 'cs-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, -18, -14.6), synonyms: ['faculty', 'teacher'] },
-  { id: 'cs-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
-  { id: 'cs-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
-  { id: 'cs-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-38.6, -31.2, -18, -12.5), synonyms: ['hod', 'head of department'] },
-  { id: 'cs-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.6, -31.2, -12.5, -6.5) },
-  { id: 'jw-stair-f', name: 'Staircase (west junction)', nameHi: 'सीढ़ी (पश्चिमी संगम)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-38.6, -35, -6.5, -1.5), tags: ['stair'] },
-  { id: 'jw-lift-f', name: 'Lift (west)', nameHi: 'लिफ्ट (पश्चिम)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-35, -31.2, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
-  { id: 'cse-lobby', name: 'Lobby (CSE)', nameHi: 'लॉबी (कंप्यूटर विज्ञान)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-52.5, -42.2, -5.35, 5.35), node: 'LW-LOB', qr: true },
-  { id: 'cs-terrace', name: 'Terrace (over west porch)', nameHi: 'छत (पश्चिमी पोर्च के ऊपर)', floor: 1, wing: 'W', dept: 'cse', category: 'terrace', ...B(-57.5, -52.5, -4, 4), node: 'LW-PORCH' },
-  { id: 'cs-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 1, wing: 'W', dept: 'cse', category: 'admin', ...B(-49.6, -42.2, 5.35, 10), synonyms: ['department office'] },
-  { id: 'cs-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, 10, 14), synonyms: ['faculty'] },
-  { id: 'cs-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-49.6, -42.2, 14, 18), synonyms: ['faculty'] },
-  { id: 'cs-cr3', name: 'Classroom 3', nameHi: 'कक्षा 3', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, 18, 28), synonyms: ['class', 'lecture hall'] },
-  { id: 'cs-cr4', name: 'Classroom 4', nameHi: 'कक्षा 4', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, 28, 38), synonyms: ['class', 'lecture hall'] },
-  { id: 'cs-cr5', name: 'Classroom 5', nameHi: 'कक्षा 5', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.6, -42.2, 39.1, 49.1), synonyms: ['class', 'lecture hall'] },
-  { id: 'cs-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-49.6, -42.2, 49.1, 54.3), tags: ['stair'] },
-  { id: 'cs-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-38.6, -31.2, 1.5, 7.5) },
-  { id: 'cs-cr6', name: 'Classroom 6', nameHi: 'कक्षा 6', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.6, -31.2, 7.5, 17.5), synonyms: ['class', 'lecture hall'] },
-  { id: 'cs-boys', name: "Boys' Common Room", nameHi: 'छात्र कॉमन रूम', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.6, -31.2, 17.5, 27.5), synonyms: ['common room', 'boys room'] },
-  { id: 'cs-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.6, -31.2, 37.6, 44.6), tags: ['toilet'] },
-  { id: 'cs-sterrace', name: 'Terrace (south)', nameHi: 'छत (दक्षिण)', floor: 1, wing: 'W', dept: 'cse', category: 'terrace', ...B(-38.6, -31.2, 27.5, 37.6) },
+  // ═════════════ FIRST FLOOR · WEST WING · COMPUTER SCIENCE & ENGG. ═════════════
+  { id: 'cs-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-56.5, -51.5, -54.1, -49.7), tags: ['stair'] },
+  { id: 'cs-nterrace', name: 'Terrace (north)', nameHi: 'छत (उत्तर)', floor: 1, wing: 'W', dept: 'cse', category: 'terrace', ...B(-43.6, -36.4, -57.4, -54.1), node: 'LW-NENT' },
+  { id: 'cs-she-n', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-31.9, -27.8, -54.1, -49.7), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'cs-he-n', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-27.8, -22.8, -54.1, -49.7), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
+  { id: 'cs-computer', name: 'Computer Centre', nameHi: 'कंप्यूटर केंद्र', floor: 1, wing: 'W', dept: 'cse', category: 'lab', ...B(-56.5, -41.8, -49.7, -33.1), synonyms: ['computer lab', 'computer center'] },
+  { id: 'cs-cyber', name: 'Cyber Café', nameHi: 'साइबर कैफ़े', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.2, -22.8, -49.7, -33.1), synonyms: ['internet', 'cyber cafe', 'wifi'] },
+  { id: 'cs-wc-hall', name: 'Toilets (Computer Centre)', nameHi: 'शौचालय (कंप्यूटर केंद्र)', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-56.5, -53.2, -32.8, -29.6), tags: ['toilet'] },
+  { id: 'cs-store1', name: 'Store', nameHi: 'भंडार', floor: 1, wing: 'W', dept: 'cse', category: 'service', ...B(-53.2, -50.4, -32.8, -29.6) },
+  { id: 'cs-room1', name: 'Room', nameHi: 'कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'service', ...B(-50.4, -44.6, -32.8, -29.6) },
+  { id: 'cs-locker1', name: 'Locker Room', nameHi: 'लॉकर कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'service', ...B(-44.6, -41.8, -32.8, -29.6), synonyms: ['bags'] },
+  { id: 'cs-locker2', name: 'Locker Room', nameHi: 'लॉकर कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'service', ...B(-38.2, -35.3, -32.8, -29.6), synonyms: ['bags'] },
+  { id: 'cs-room2', name: 'Room', nameHi: 'कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'service', ...B(-35.3, -29.6, -32.8, -29.6) },
+  { id: 'cs-store2', name: 'Store', nameHi: 'भंडार', floor: 1, wing: 'W', dept: 'cse', category: 'service', ...B(-29.6, -26.6, -32.8, -29.6) },
+  { id: 'cs-wc-cafe', name: 'Toilets (Cyber Café)', nameHi: 'शौचालय (साइबर कैफ़े)', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-26.6, -22.8, -32.8, -29.6), tags: ['toilet'] },
+  { id: 'cs-cr1', name: 'Classroom 1', nameHi: 'कक्षा 1', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.2, -41.8, -25.9, -15.9), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-47.8, -41.8, -15.9, -12.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'cs-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-47.8, -41.8, -12.8, -9.7), synonyms: ['faculty', 'teacher'] },
+  { id: 'cs-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-47.8, -41.8, -9.7, -6.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'cse-lobby', name: 'Lobby (CSE)', nameHi: 'लॉबी (कंप्यूटर विज्ञान)', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-52.1, -41.8, -6.6, 3.8), node: 'LW-LOB', qr: true },
+  { id: 'cs-terrace', name: 'Terrace (over west porch)', nameHi: 'छत (पश्चिमी पोर्च के ऊपर)', floor: 1, wing: 'W', dept: 'cse', category: 'terrace', ...B(-60.3, -52.1, -3.5, 0.9), node: 'LW-PORCH' },
+  { id: 'cs-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-47.8, -41.8, 3.9, 8.6), synonyms: ['faculty'] },
+  { id: 'cs-rtoilet', name: 'Toilets (Reader rooms)', nameHi: 'शौचालय (रीडर कक्ष)', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-49.2, -47.8, 6.0, 10.6), tags: ['toilet'] },
+  { id: 'cs-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-47.8, -41.8, 8.6, 13.2), synonyms: ['faculty'] },
+  { id: 'cs-cr3', name: 'Classroom 3', nameHi: 'कक्षा 3', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.2, -41.8, 13.6, 23.4), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-cr4', name: 'Classroom 4', nameHi: 'कक्षा 4', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.2, -41.8, 23.6, 33.1), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-cr5', name: 'Classroom 5', nameHi: 'कक्षा 5', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-49.2, -41.8, 39.4, 49.4), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 1, wing: 'W', dept: 'cse', category: 'circulation', ...B(-49.2, -41.8, 49.4, 53.6), tags: ['stair'] },
+  { id: 'cs-sterrace', name: 'Terrace (south)', nameHi: 'छत (दक्षिण)', floor: 1, wing: 'W', dept: 'cse', category: 'terrace', ...B(-43.6, -36.4, 53.6, 57.2), node: 'LW-SENT' },
+  { id: 'cs-cr2', name: 'Classroom 2', nameHi: 'कक्षा 2', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.2, -30.8, -25.9, -15.9), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-hod', name: 'H.O.D. Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-38.2, -30.8, -15.9, -12.7), synonyms: ['hod', 'head of department'] },
+  { id: 'cs-ante', name: 'Ante Room', nameHi: 'एंटे रूम', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-38.2, -34.1, -12.7, -9.4) },
+  { id: 'cs-hodwc', name: 'Toilet (H.O.D.)', nameHi: 'शौचालय (विभागाध्यक्ष)', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-34.1, -30.8, -12.7, -9.4), tags: ['toilet'] },
+  { id: 'cs-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.2, -30.8, -9.4, -2.6) },
+  { id: 'cs-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 1, wing: 'W', dept: 'cse', category: 'admin', ...B(-38.2, -30.8, 0.6, 6.7), synonyms: ['department office'] },
+  { id: 'cs-pantry', name: 'Pantry', nameHi: 'पैंट्री', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.2, -33.0, 6.7, 8.4) },
+  { id: 'cs-staffwc', name: 'Toilet (Staff)', nameHi: 'शौचालय (स्टाफ)', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-33.0, -30.8, 6.7, 8.4), tags: ['toilet'] },
+  { id: 'cs-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 1, wing: 'W', dept: 'cse', category: 'faculty', ...B(-38.2, -30.8, 8.4, 13.2) },
+  { id: 'cs-cr6', name: 'Classroom 6', nameHi: 'कक्षा 6', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.2, -30.8, 13.6, 24.4), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-cr7', name: 'Classroom 7', nameHi: 'कक्षा 7', floor: 1, wing: 'W', dept: 'cse', category: 'academic', ...B(-38.2, -30.8, 27.0, 36.5), synonyms: ['class', 'lecture hall'] },
+  { id: 'cs-boys', name: "Boys' Common Room", nameHi: 'छात्र कॉमन रूम', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.2, -30.8, 36.5, 47.0), synonyms: ['common room', 'boys room'] },
+  { id: 'cs-she-s', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.2, -30.8, 47.0, 50.3), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'cs-he-s', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 1, wing: 'W', dept: 'cse', category: 'amenity', ...B(-38.2, -30.8, 50.3, 53.6), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
 
-  // ───────────── FIRST FLOOR · EAST WING · MECHANICAL ENGG. ─────────────
-  { id: 'me-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(49.6, 57.5, -54.3, -49.5), tags: ['stair'] },
-  { id: 'me-nwc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(23.2, 31.2, -54.3, -49.5), tags: ['toilet'] },
-  { id: 'me-drawing', name: 'Drawing Hall', nameHi: 'ड्रॉइंग हॉल', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(23.2, 38.6, -49.5, -39.5), synonyms: ['engineering drawing', 'graphics'] },
-  { id: 'me-cafeteria', name: 'Cafeteria', nameHi: 'कैफेटेरिया', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(23.2, 38.6, -39.5, -32.1), synonyms: ['canteen', 'food', 'mess', 'snacks', 'tea', 'coffee', 'कैंटीन'] },
-  { id: 'me-committee', name: 'Committee / Syndicate Room', nameHi: 'समिति / सिंडिकेट कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'admin', ...B(42.2, 57.5, -49.5, -32.1), synonyms: ['syndicate', 'committee', 'meeting'] },
-  { id: 'me-cr1', name: 'Classroom 1', nameHi: 'कक्षा 1', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(31.2, 38.6, -28, -18), synonyms: ['class', 'lecture hall'] },
-  { id: 'me-cr2', name: 'Classroom 2', nameHi: 'कक्षा 2', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, -28, -18), synonyms: ['class', 'lecture hall'] },
-  { id: 'me-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, -18, -14.6), synonyms: ['faculty', 'teacher'] },
-  { id: 'me-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, -14.6, -11.2), synonyms: ['faculty', 'teacher'] },
-  { id: 'me-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, -11.2, -7.8), synonyms: ['faculty', 'teacher'] },
-  { id: 'me-hod', name: 'HOD Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(31.2, 38.6, -18, -12.5), synonyms: ['hod', 'head of department'] },
-  { id: 'me-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(31.2, 38.6, -12.5, -6.5) },
-  { id: 'je-stair-f', name: 'Staircase (east junction)', nameHi: 'सीढ़ी (पूर्वी संगम)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(35, 38.6, -6.5, -1.5), tags: ['stair'] },
-  { id: 'je-lift-f', name: 'Lift (east)', nameHi: 'लिफ्ट (पूर्व)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(31.2, 35, -6.5, -1.5), tags: ['lift'], synonyms: ['elevator'] },
-  { id: 'me-lobby', name: 'Lobby (Mechanical)', nameHi: 'लॉबी (यांत्रिक)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(42.2, 52.5, -5.35, 5.35), node: 'RW-LOB', qr: true },
-  { id: 'me-terrace', name: 'Terrace (over east porch)', nameHi: 'छत (पूर्वी पोर्च के ऊपर)', floor: 1, wing: 'E', dept: 'me', category: 'terrace', ...B(52.5, 57.5, -4, 4), node: 'RW-PORCH' },
-  { id: 'me-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 1, wing: 'E', dept: 'me', category: 'admin', ...B(42.2, 49.6, 5.35, 10), synonyms: ['department office'] },
-  { id: 'me-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, 10, 14), synonyms: ['faculty'] },
-  { id: 'me-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(42.2, 49.6, 14, 18), synonyms: ['faculty'] },
-  { id: 'me-cr3', name: 'Classroom 3', nameHi: 'कक्षा 3', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, 18, 28), synonyms: ['class', 'lecture hall'] },
-  { id: 'me-cr4', name: 'Classroom 4', nameHi: 'कक्षा 4', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, 28, 38), synonyms: ['class', 'lecture hall'] },
-  { id: 'me-cr5', name: 'Classroom 5', nameHi: 'कक्षा 5', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(42.2, 49.6, 39, 49.1), synonyms: ['class', 'lecture hall'] },
-  { id: 'me-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(42.2, 49.6, 49.1, 54.3), tags: ['stair'] },
-  { id: 'me-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(31.2, 38.6, 1.5, 7.5) },
-  { id: 'me-cr6', name: 'Classroom 6', nameHi: 'कक्षा 6', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(31.2, 38.6, 7.5, 17.5), synonyms: ['class', 'lecture hall'] },
-  { id: 'me-girls', name: "Girls' Common Room", nameHi: 'छात्रा कॉमन रूम', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(31.2, 38.6, 17.5, 27.5), synonyms: ['common room', 'girls room', 'ladies'] },
-  { id: 'me-swc', name: 'Toilets', nameHi: 'शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(31.2, 38.6, 37.6, 44.6), tags: ['toilet'] },
-  { id: 'me-sterrace', name: 'Terrace (south)', nameHi: 'छत (दक्षिण)', floor: 1, wing: 'E', dept: 'me', category: 'terrace', ...B(31.2, 38.6, 27.5, 37.6) },
+  // ═════════════ FIRST FLOOR · EAST WING · MECHANICAL ENGG. ═════════════
+  { id: 'me-he-n', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(22.8, 26.7, -54.1, -49.7), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
+  { id: 'me-she-n', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(26.7, 31.9, -54.1, -49.7), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'me-nterrace', name: 'Terrace (north)', nameHi: 'छत (उत्तर)', floor: 1, wing: 'E', dept: 'me', category: 'terrace', ...B(36.4, 43.6, -57.4, -54.1), node: 'RW-NENT' },
+  { id: 'me-nstair', name: 'North Staircase', nameHi: 'उत्तरी सीढ़ी', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(51.5, 56.5, -54.1, -49.7), tags: ['stair'] },
+  { id: 'me-drawing', name: 'Drawing Hall', nameHi: 'ड्रॉइंग हॉल', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(22.8, 38.2, -49.7, -38.6), synonyms: ['engineering drawing', 'graphics'] },
+  { id: 'me-cafeteria', name: 'Cafeteria', nameHi: 'कैफेटेरिया', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(22.8, 38.2, -38.6, -29.3), synonyms: ['canteen', 'food', 'mess', 'snacks', 'tea', 'coffee', 'कैंटीन'] },
+  { id: 'me-committee', name: 'Committee / Syndicate Room', nameHi: 'समिति / सिंडिकेट कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'admin', ...B(41.8, 56.5, -49.7, -29.2), synonyms: ['syndicate', 'committee', 'meeting'] },
+  { id: 'me-cr1', name: 'Classroom 1', nameHi: 'कक्षा 1', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(30.8, 38.2, -25.9, -15.9), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-hod', name: 'H.O.D. Room', nameHi: 'विभागाध्यक्ष कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(30.8, 38.2, -15.9, -12.7), synonyms: ['hod', 'head of department'] },
+  { id: 'me-hodwc', name: 'Toilet (H.O.D.)', nameHi: 'शौचालय (विभागाध्यक्ष)', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(30.8, 34.1, -12.7, -9.4), tags: ['toilet'] },
+  { id: 'me-ante', name: 'Ante Room', nameHi: 'एंटे रूम', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(34.1, 38.2, -12.7, -9.4) },
+  { id: 'me-tutorial', name: 'Tutorial Room', nameHi: 'ट्यूटोरियल कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(30.8, 38.2, -9.4, -2.6) },
+  { id: 'me-office', name: 'Dept. Office', nameHi: 'विभागीय कार्यालय', floor: 1, wing: 'E', dept: 'me', category: 'admin', ...B(30.8, 38.2, 0.6, 6.7), synonyms: ['department office'] },
+  { id: 'me-staffwc', name: 'Toilet (Staff)', nameHi: 'शौचालय (स्टाफ)', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(30.8, 33.0, 6.7, 8.4), tags: ['toilet'] },
+  { id: 'me-pantry', name: 'Pantry', nameHi: 'पैंट्री', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(33.0, 38.2, 6.7, 8.4) },
+  { id: 'me-staff', name: 'Staff Room', nameHi: 'स्टाफ कक्ष', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(30.8, 38.2, 8.4, 13.2) },
+  { id: 'me-cr3', name: 'Classroom 3', nameHi: 'कक्षा 3', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(30.8, 38.2, 13.6, 23.4), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-cr4', name: 'Classroom 4', nameHi: 'कक्षा 4', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(30.8, 38.2, 27.0, 36.5), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-girls', name: "Girls' Common Room", nameHi: 'छात्रा कॉमन रूम', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(30.8, 38.2, 36.5, 47.0), synonyms: ['common room', 'girls room', 'ladies'] },
+  { id: 'me-she-s', name: "Ladies' Toilet", nameHi: 'महिला शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(30.8, 38.2, 47.0, 50.3), tags: ['toilet'], synonyms: ['she toilet', 'girls toilet'] },
+  { id: 'me-he-s', name: "Gents' Toilet", nameHi: 'पुरुष शौचालय', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(30.8, 38.2, 50.3, 53.6), tags: ['toilet'], synonyms: ['he toilet', 'boys toilet'] },
+  { id: 'me-cr2', name: 'Classroom 2', nameHi: 'कक्षा 2', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(41.8, 49.2, -25.9, -15.9), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-lect1', name: 'Lecturer Room 1', nameHi: 'प्राध्यापक कक्ष 1', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(41.8, 47.8, -15.9, -12.8), synonyms: ['faculty', 'teacher'] },
+  { id: 'me-lect2', name: 'Lecturer Room 2', nameHi: 'प्राध्यापक कक्ष 2', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(41.8, 47.8, -12.8, -9.7), synonyms: ['faculty', 'teacher'] },
+  { id: 'me-lect3', name: 'Lecturer Room 3', nameHi: 'प्राध्यापक कक्ष 3', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(41.8, 47.8, -9.7, -6.6), synonyms: ['faculty', 'teacher'] },
+  { id: 'me-lobby', name: 'Lobby (Mechanical)', nameHi: 'लॉबी (यांत्रिक)', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(41.8, 52.1, -6.6, 3.8), node: 'RW-LOB', qr: true },
+  { id: 'me-terrace', name: 'Terrace (over east porch)', nameHi: 'छत (पूर्वी पोर्च के ऊपर)', floor: 1, wing: 'E', dept: 'me', category: 'terrace', ...B(52.1, 60.3, -3.5, 0.9), node: 'RW-PORCH' },
+  { id: 'me-reader1', name: 'Reader Room 1', nameHi: 'रीडर कक्ष 1', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(41.8, 47.8, 3.9, 8.6), synonyms: ['faculty'] },
+  { id: 'me-rtoilet', name: 'Toilets (Reader rooms)', nameHi: 'शौचालय (रीडर कक्ष)', floor: 1, wing: 'E', dept: 'me', category: 'amenity', ...B(47.8, 49.2, 6.0, 10.6), tags: ['toilet'] },
+  { id: 'me-reader2', name: 'Reader Room 2', nameHi: 'रीडर कक्ष 2', floor: 1, wing: 'E', dept: 'me', category: 'faculty', ...B(41.8, 47.8, 8.6, 13.2), synonyms: ['faculty'] },
+  { id: 'me-cr5', name: 'Classroom 5', nameHi: 'कक्षा 5', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(41.8, 49.2, 13.6, 23.4), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-cr6', name: 'Classroom 6', nameHi: 'कक्षा 6', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(41.8, 49.2, 23.6, 33.1), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-cr7', name: 'Classroom 7', nameHi: 'कक्षा 7', floor: 1, wing: 'E', dept: 'me', category: 'academic', ...B(41.8, 49.2, 39.4, 49.4), synonyms: ['class', 'lecture hall'] },
+  { id: 'me-sstair', name: 'South Staircase', nameHi: 'दक्षिणी सीढ़ी', floor: 1, wing: 'E', dept: 'me', category: 'circulation', ...B(41.8, 49.2, 49.4, 53.6), tags: ['stair'] },
+  { id: 'me-sterrace', name: 'Terrace (south)', nameHi: 'छत (दक्षिण)', floor: 1, wing: 'E', dept: 'me', category: 'terrace', ...B(36.4, 43.6, 53.6, 57.2), node: 'RW-SENT' },
 ];
 
 // Corridors (both floors). These draw as floor slabs only and are not searchable.
 const CORRIDORS = [
-  { key: 'ad-n',   wing: 'A', name: 'North corridor',            nameHi: 'उत्तरी गलियारा',          box: B(-11.55, 11.55, -10.43, -7.43) },
-  { key: 'ad-s',   wing: 'A', name: 'South corridor',            nameHi: 'दक्षिणी गलियारा',         box: B(-11.55, 11.55, 7.43, 10.43) },
-  { key: 'ad-w',   wing: 'A', name: 'West corridor',             nameHi: 'पश्चिमी गलियारा',         box: B(-11.55, -8.55, -7.43, 7.43) },
-  { key: 'ad-e',   wing: 'A', name: 'East corridor',             nameHi: 'पूर्वी गलियारा',          box: B(8.55, 11.55, -7.43, 7.43) },
-  { key: 'conn-w', wing: 'A', name: 'West connecting corridor',  nameHi: 'पश्चिमी संयोजक गलियारा', box: B(-42.2, -11.55, -1.5, 1.5) },
-  { key: 'conn-e', wing: 'A', name: 'East connecting corridor',  nameHi: 'पूर्वी संयोजक गलियारा',  box: B(11.55, 42.2, -1.5, 1.5) },
-  { key: 'spine-w', wing: 'W', name: 'West wing corridor',       nameHi: 'पश्चिमी विंग गलियारा',   box: B(-42.2, -38.6, -54.3, 54.3) },
-  { key: 'spine-e', wing: 'E', name: 'East wing corridor',       nameHi: 'पूर्वी विंग गलियारा',    box: B(38.6, 42.2, -54.3, 54.3) },
+  { key: 'ad-n',    wing: 'A', name: 'North corridor',           nameHi: 'उत्तरी गलियारा',          box: B(-11.5, 11.5, -10.4, -7.4) },
+  { key: 'ad-s',    wing: 'A', name: 'South corridor',           nameHi: 'दक्षिणी गलियारा',         box: B(-11.5, 11.5, 7.4, 10.2) },
+  { key: 'ad-w',    wing: 'A', name: 'West corridor',            nameHi: 'पश्चिमी गलियारा',         box: B(-11.5, -8.45, -7.4, 7.4) },
+  { key: 'ad-e',    wing: 'A', name: 'East corridor',            nameHi: 'पूर्वी गलियारा',          box: B(8.45, 11.5, -7.4, 7.4) },
+  { key: 'conn-w',  wing: 'A', name: 'West connecting corridor', nameHi: 'पश्चिमी संयोजक गलियारा', box: B(-38.2, -11.5, -2.6, 0.6) },
+  { key: 'conn-e',  wing: 'A', name: 'East connecting corridor', nameHi: 'पूर्वी संयोजक गलियारा',  box: B(11.5, 38.2, -2.6, 0.6) },
+  { key: 'spine-w', wing: 'W', name: 'West wing corridor',       nameHi: 'पश्चिमी विंग गलियारा',   box: B(-41.8, -38.2, -49.7, 53.6) },
+  { key: 'spine-e', wing: 'E', name: 'East wing corridor',       nameHi: 'पूर्वी विंग गलियारा',    box: B(38.2, 41.8, -49.7, 53.6) },
+  { key: 'npass-w', wing: 'W', name: 'North hall (west wing)',   nameHi: 'उत्तरी हॉल (पश्चिमी विंग)', box: B(-51.5, -31.9, -54.1, -49.7) },
+  { key: 'npass-e', wing: 'E', name: 'North hall (east wing)',   nameHi: 'उत्तरी हॉल (पूर्वी विंग)',  box: B(31.9, 51.5, -54.1, -49.7) },
 ];
 for (const c of CORRIDORS) for (const f of [0, 1])
   ROOMS.push({ id: `cor-${c.key}-${f ? 'f' : 'g'}`, kind: 'corridor', floor: f, wing: c.wing, dept: 'admin', category: 'circulation', name: c.name, nameHi: c.nameHi, ...c.box });
 
 // Big floating labels for the wings (shown at every zoom level).
 const WING_LABELS = [
-  { floor: 0, x: -40.4, z: -60, en: 'West wing · Civil Engineering', hi: 'पश्चिमी विंग · सिविल अभियांत्रिकी' },
-  { floor: 0, x: 40.4,  z: -60, en: 'East wing · Electrical Engg. & Workshops', hi: 'पूर्वी विंग · विद्युत अभियांत्रिकी एवं कार्यशालाएँ' },
-  { floor: 0, x: 0,     z: -25, en: 'Central Administrative Block', hi: 'केंद्रीय प्रशासनिक खंड' },
-  { floor: 1, x: -40.4, z: -60, en: 'West wing · Computer Science & Engg.', hi: 'पश्चिमी विंग · कंप्यूटर विज्ञान' },
-  { floor: 1, x: 40.4,  z: -60, en: 'East wing · Mechanical Engineering', hi: 'पूर्वी विंग · यांत्रिक अभियांत्रिकी' },
-  { floor: 1, x: 0,     z: -25, en: 'Admin Block · First Floor', hi: 'प्रशासनिक खंड · प्रथम तल' },
+  { floor: 0, x: -40, z: -62, en: 'West wing · Civil Engineering', hi: 'पश्चिमी विंग · सिविल अभियांत्रिकी' },
+  { floor: 0, x: 40,  z: -62, en: 'East wing · Electrical Engg. & Workshops', hi: 'पूर्वी विंग · विद्युत अभियांत्रिकी एवं कार्यशालाएँ' },
+  { floor: 0, x: 0,   z: -26, en: 'Central Administrative Block', hi: 'केंद्रीय प्रशासनिक खंड' },
+  { floor: 1, x: -40, z: -62, en: 'West wing · Computer Science & Engg.', hi: 'पश्चिमी विंग · कंप्यूटर विज्ञान' },
+  { floor: 1, x: 40,  z: -62, en: 'East wing · Mechanical Engineering', hi: 'पूर्वी विंग · यांत्रिक अभियांत्रिकी' },
+  { floor: 1, x: 0,   z: -26, en: 'Admin Block · First Floor', hi: 'प्रशासनिक खंड · प्रथम तल' },
 ];
 
 /* NAVIGATION GRAPH
-   NAV_NODES: points on corridor centrelines (junctions, ends, lobbies, porches, ramps).
+   NAV_NODES: points on corridor centrelines (junctions, ends, lobbies, porches, ramps, roads).
      floors: which floors the node exists on (default both). The real node id gets the suffix
      -G or -F, e.g. 'LW-C-G'.
    NAV_EDGES: walkable links between nodes. area names the place for the text directions
-     (see AREAS). steps:true is skipped by "Accessible route"; ramp:true is step-free.
+     (see AREAS). steps:true is skipped by "Accessible route"; ramp:true is step-free;
+     outdoor:true is weighted ×1.4 so indoor routes are preferred when similar.
      doors:false means rooms are never attached to this edge.
-   Doors are generated automatically: every room (except corridors) is linked to the nearest
-   point on a corridor edge of its floor. To force a room onto a specific node, give it node:'ID'.
+   Doors are generated automatically: every room (except corridors and open courts) is linked to
+   the nearest point on a corridor edge of its floor. To force a room onto a node, give it node:'ID'.
    VERTICALS: stairs/lifts linking the two floors (by room id). */
 const NAV_NODES = [
   // admin corridor ring around the courtyard
-  { id: 'AD-NW', x: -10.05, z: -8.93 }, { id: 'AD-N', x: 0, z: -8.93 }, { id: 'AD-NE', x: 10.05, z: -8.93 },
-  { id: 'AD-W', x: -10.05, z: 0 }, { id: 'AD-E', x: 10.05, z: 0 },
-  { id: 'AD-SW', x: -10.05, z: 8.93 }, { id: 'AD-S', x: 0, z: 8.93 }, { id: 'AD-SE', x: 10.05, z: 8.93 },
-  { id: 'AD-ELOB', x: 0, z: 13.3 },
-  // main entrance: porch, verandah, approach path and the two curved ramps (ground only)
-  { id: 'AD-VER', x: 0, z: 17.7, floors: [0] }, { id: 'AD-VER-W', x: -7, z: 17.7, floors: [0] }, { id: 'AD-VER-E', x: 7, z: 17.7, floors: [0] },
-  { id: 'AD-PORCH', x: 0, z: 23 }, // ground: porch; first floor: terrace over the porch
+  { id: 'AD-NW', x: -10, z: -8.9 }, { id: 'AD-N', x: 0, z: -8.9 }, { id: 'AD-NE', x: 10, z: -8.9 },
+  { id: 'AD-W', x: -10, z: -1 }, { id: 'AD-E', x: 10, z: -1 },
+  { id: 'AD-SW', x: -10, z: 8.8 }, { id: 'AD-S', x: 0, z: 8.8 }, { id: 'AD-SE', x: 10, z: 8.8 },
+  { id: 'AD-ELOB', x: 0, z: 13.2 },
+  // admin north entry (ground only)
+  { id: 'AD-NPASS', x: 0, z: -14.7, floors: [0] }, { id: 'AD-NENT', x: 0, z: -19.9, floors: [0] }, { id: 'AD-NOUT', x: 0, z: -23, floors: [0] },
+  // main entrance: verandah, porch, the two curved 1:10 ramps and the drive (ground only)
+  { id: 'AD-VER', x: 0, z: 17.5, floors: [0] }, { id: 'AD-VER-W', x: -9, z: 17.5, floors: [0] }, { id: 'AD-VER-E', x: 9, z: 17.5, floors: [0] },
+  { id: 'AD-PORCH', x: 0, z: 23.7 },   // ground: porch; first floor: terrace over the porch
   { id: 'MAIN-ENT', x: 0, z: 30.5, floors: [0] },
-  { id: 'RAMP-W1', x: -3.4, z: 28.6, floors: [0] }, { id: 'RAMP-W2', x: -7.1, z: 26.3, floors: [0] }, { id: 'RAMP-W3', x: -9.4, z: 22.6, floors: [0] }, { id: 'RAMP-W4', x: -10, z: 18.9, floors: [0] },
-  { id: 'RAMP-E1', x: 3.4, z: 28.6, floors: [0] }, { id: 'RAMP-E2', x: 7.1, z: 26.3, floors: [0] }, { id: 'RAMP-E3', x: 9.4, z: 22.6, floors: [0] }, { id: 'RAMP-E4', x: 10, z: 18.9, floors: [0] },
+  // curved 1:10 ramps (circle centre 0,19.2; r ≈ 10 m) from the verandah ends down to the drive
+  { id: 'RAMP-W1', x: -10, z: 18.9, floors: [0] }, { id: 'RAMP-W2', x: -9.4, z: 22.6, floors: [0] }, { id: 'RAMP-W3', x: -7.1, z: 26.3, floors: [0] }, { id: 'RAMP-W4', x: -3.4, z: 28.6, floors: [0] },
+  { id: 'RAMP-E1', x: 10, z: 18.9, floors: [0] }, { id: 'RAMP-E2', x: 9.4, z: 22.6, floors: [0] }, { id: 'RAMP-E3', x: 7.1, z: 26.3, floors: [0] }, { id: 'RAMP-E4', x: 3.4, z: 28.6, floors: [0] },
+  // campus roads (ground only): main road to the gate and a ring road round the building
+  { id: 'ROAD-S', x: 0, z: 66, floors: [0] }, { id: 'MAIN-GATE', x: 0, z: MAIN_GATE_Z, floors: [0] },
+  { id: 'ROAD-SW2', x: -40, z: 66, floors: [0] }, { id: 'ROAD-SW', x: -75, z: 66, floors: [0] },
+  { id: 'ROAD-W', x: -75, z: -1.3, floors: [0] }, { id: 'ROAD-NW', x: -75, z: -64, floors: [0] }, { id: 'ROAD-NW2', x: -40, z: -64, floors: [0] },
+  { id: 'ROAD-N', x: 0, z: -64, floors: [0] },
+  { id: 'ROAD-NE2', x: 40, z: -64, floors: [0] }, { id: 'ROAD-NE', x: 75, z: -64, floors: [0] }, { id: 'ROAD-E', x: 75, z: -1.3, floors: [0] },
+  { id: 'ROAD-SE', x: 75, z: 66, floors: [0] }, { id: 'ROAD-SE2', x: 40, z: 66, floors: [0] },
   // west wing
-  { id: 'JW-L', x: -33.1, z: 0 }, { id: 'JW-S', x: -36.8, z: 0 },
-  { id: 'LW-N', x: -40.4, z: -52 }, { id: 'LW-NS', x: -40.4, z: -30 }, { id: 'LW-C', x: -40.4, z: 0 }, { id: 'LW-S', x: -40.4, z: 52 },
-  { id: 'LW-LOB', x: -47.35, z: 0 }, { id: 'LW-PORCH', x: -55, z: 0 }, { id: 'W-ENT', x: -61, z: 0, floors: [0] },
+  { id: 'JW-S', x: -25.3, z: -1 }, { id: 'JW-L', x: -29.2, z: -1 },
+  { id: 'LW-NPW', x: -50, z: -51.9 }, { id: 'LW-N', x: -40, z: -51.9 }, { id: 'LW-NPE', x: -33, z: -51.9 },
+  { id: 'LW-NS', x: -40, z: -31.2 }, { id: 'LW-C', x: -40, z: -1 }, { id: 'LW-S', x: -40, z: 51.5 },
+  { id: 'LW-NENT', x: -40, z: -55.8 }, { id: 'W-NOUT', x: -40, z: -59.5, floors: [0] },
+  { id: 'LW-SENT', x: -40, z: 55.4 }, { id: 'W-SOUT', x: -40, z: 59.5, floors: [0] },
+  { id: 'LW-LOB', x: -47, z: -1.3 }, { id: 'LW-PORCH', x: -55.5, z: -1.3 }, { id: 'W-ENT', x: -61.5, z: -1.3, floors: [0] },
   // east wing
-  { id: 'JE-L', x: 33.1, z: 0 }, { id: 'JE-S', x: 36.8, z: 0 },
-  { id: 'RW-N', x: 40.4, z: -52 }, { id: 'RW-NS', x: 40.4, z: -30 }, { id: 'RW-C', x: 40.4, z: 0 }, { id: 'RW-S', x: 40.4, z: 52 },
-  { id: 'RW-LOB', x: 47.35, z: 0 }, { id: 'RW-PORCH', x: 55, z: 0 }, { id: 'E-ENT', x: 61, z: 0, floors: [0] },
+  { id: 'JE-S', x: 25.3, z: -1 }, { id: 'JE-L', x: 29.2, z: -1 },
+  { id: 'RW-NPW', x: 33, z: -51.9 }, { id: 'RW-N', x: 40, z: -51.9 }, { id: 'RW-NPE', x: 50, z: -51.9 },
+  { id: 'RW-NS', x: 40, z: -31.2 }, { id: 'RW-C', x: 40, z: -1 }, { id: 'RW-S', x: 40, z: 51.5 },
+  { id: 'RW-NENT', x: 40, z: -55.8 }, { id: 'E-NOUT', x: 40, z: -59.5, floors: [0] },
+  { id: 'RW-SENT', x: 40, z: 55.4 }, { id: 'E-SOUT', x: 40, z: 59.5, floors: [0] },
+  { id: 'RW-LOB', x: 47, z: -1.3 }, { id: 'RW-PORCH', x: 55.5, z: -1.3 }, { id: 'E-ENT', x: 61.5, z: -1.3, floors: [0] },
 ];
+const G = [0], F = [1];
 const NAV_EDGES = [
+  // admin ring
   { a: 'AD-NW', b: 'AD-N', area: 'cor-n' }, { a: 'AD-N', b: 'AD-NE', area: 'cor-n' },
   { a: 'AD-NE', b: 'AD-E', area: 'cor-e' }, { a: 'AD-E', b: 'AD-SE', area: 'cor-e' },
   { a: 'AD-SE', b: 'AD-S', area: 'cor-s' }, { a: 'AD-S', b: 'AD-SW', area: 'cor-s' },
   { a: 'AD-SW', b: 'AD-W', area: 'cor-w' }, { a: 'AD-W', b: 'AD-NW', area: 'cor-w' },
-  { a: 'AD-S', b: 'AD-ELOB', area: 'elobby', floors: [0], doors: false },
-  { a: 'AD-S', b: 'AD-ELOB', area: 'flobby', floors: [1], doors: false },
-  { a: 'AD-ELOB', b: 'AD-VER', area: 'elobby', floors: [0], doors: false },
-  { a: 'AD-VER', b: 'AD-PORCH', area: 'steps', floors: [0], steps: true, doors: false },
-  { a: 'AD-PORCH', b: 'MAIN-ENT', area: 'porch', floors: [0], doors: false },
-  { a: 'AD-VER', b: 'AD-VER-W', area: 'verandah', floors: [0], doors: false },
-  { a: 'AD-VER', b: 'AD-VER-E', area: 'verandah', floors: [0], doors: false },
-  { a: 'AD-VER-W', b: 'RAMP-W4', area: 'ramp-w', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-W4', b: 'RAMP-W3', area: 'ramp-w', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-W3', b: 'RAMP-W2', area: 'ramp-w', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-W2', b: 'RAMP-W1', area: 'ramp-w', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-W1', b: 'MAIN-ENT', area: 'ramp-w', floors: [0], ramp: true, doors: false },
-  { a: 'AD-VER-E', b: 'RAMP-E4', area: 'ramp-e', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-E4', b: 'RAMP-E3', area: 'ramp-e', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-E3', b: 'RAMP-E2', area: 'ramp-e', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-E2', b: 'RAMP-E1', area: 'ramp-e', floors: [0], ramp: true, doors: false },
-  { a: 'RAMP-E1', b: 'MAIN-ENT', area: 'ramp-e', floors: [0], ramp: true, doors: false },
-  { a: 'AD-ELOB', b: 'AD-PORCH', area: 'terrace', floors: [1], doors: false },
+  { a: 'AD-S', b: 'AD-ELOB', area: 'elobby', floors: G, doors: false },
+  { a: 'AD-S', b: 'AD-ELOB', area: 'flobby', floors: F, doors: false },
+  { a: 'AD-ELOB', b: 'AD-PORCH', area: 'terrace', floors: F, doors: false },
+  // admin north entry
+  { a: 'AD-N', b: 'AD-NPASS', area: 'npass-a', floors: G, doors: false },
+  { a: 'AD-NPASS', b: 'AD-NENT', area: 'npass-a', floors: G, doors: false },
+  { a: 'AD-NENT', b: 'AD-NOUT', area: 'steps-n', floors: G, steps: true, doors: false },
+  { a: 'AD-NOUT', b: 'ROAD-N', area: 'path', floors: G, outdoor: true, doors: false },
+  // main entrance, ramps and drive
+  { a: 'AD-ELOB', b: 'AD-VER', area: 'elobby', floors: G, doors: false },
+  { a: 'AD-VER', b: 'AD-PORCH', area: 'steps', floors: G, steps: true, doors: false },
+  { a: 'AD-PORCH', b: 'MAIN-ENT', area: 'porch', floors: G, doors: false },
+  { a: 'AD-VER', b: 'AD-VER-W', area: 'verandah', floors: G, doors: false },
+  { a: 'AD-VER', b: 'AD-VER-E', area: 'verandah', floors: G, doors: false },
+  { a: 'AD-VER-W', b: 'RAMP-W1', area: 'ramp-w', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-W1', b: 'RAMP-W2', area: 'ramp-w', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-W2', b: 'RAMP-W3', area: 'ramp-w', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-W3', b: 'RAMP-W4', area: 'ramp-w', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-W4', b: 'MAIN-ENT', area: 'ramp-w', floors: G, ramp: true, doors: false },
+  { a: 'AD-VER-E', b: 'RAMP-E1', area: 'ramp-e', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-E1', b: 'RAMP-E2', area: 'ramp-e', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-E2', b: 'RAMP-E3', area: 'ramp-e', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-E3', b: 'RAMP-E4', area: 'ramp-e', floors: G, ramp: true, doors: false },
+  { a: 'RAMP-E4', b: 'MAIN-ENT', area: 'ramp-e', floors: G, ramp: true, doors: false },
+  // campus roads
+  { a: 'MAIN-ENT', b: 'ROAD-S', area: 'mainroad', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-S', b: 'MAIN-GATE', area: 'mainroad', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-S', b: 'ROAD-SW2', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-SW2', b: 'ROAD-SW', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-SW', b: 'ROAD-W', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-W', b: 'ROAD-NW', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-NW', b: 'ROAD-NW2', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-NW2', b: 'ROAD-N', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-N', b: 'ROAD-NE2', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-NE2', b: 'ROAD-NE', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-NE', b: 'ROAD-E', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-E', b: 'ROAD-SE', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-SE', b: 'ROAD-SE2', area: 'road', floors: G, outdoor: true, doors: false },
+  { a: 'ROAD-SE2', b: 'ROAD-S', area: 'road', floors: G, outdoor: true, doors: false },
   // connectors admin ⇄ wings
-  { a: 'AD-W', b: 'JW-L', area: 'conn-w' }, { a: 'JW-L', b: 'JW-S', area: 'conn-w' }, { a: 'JW-S', b: 'LW-C', area: 'conn-w' },
-  { a: 'AD-E', b: 'JE-L', area: 'conn-e' }, { a: 'JE-L', b: 'JE-S', area: 'conn-e' }, { a: 'JE-S', b: 'RW-C', area: 'conn-e' },
-  // wing spines
+  { a: 'AD-W', b: 'JW-S', area: 'conn-w' }, { a: 'JW-S', b: 'JW-L', area: 'conn-w' }, { a: 'JW-L', b: 'LW-C', area: 'conn-w' },
+  { a: 'AD-E', b: 'JE-S', area: 'conn-e' }, { a: 'JE-S', b: 'JE-L', area: 'conn-e' }, { a: 'JE-L', b: 'RW-C', area: 'conn-e' },
+  // west wing: north hall, spine, lobby/porch, north & south entrances
+  { a: 'LW-NPW', b: 'LW-N', area: 'npass-w' }, { a: 'LW-N', b: 'LW-NPE', area: 'npass-w' },
   { a: 'LW-N', b: 'LW-NS', area: 'spine-w' }, { a: 'LW-NS', b: 'LW-C', area: 'spine-w' }, { a: 'LW-C', b: 'LW-S', area: 'spine-w' },
-  { a: 'RW-N', b: 'RW-NS', area: 'spine-e' }, { a: 'RW-NS', b: 'RW-C', area: 'spine-e' }, { a: 'RW-C', b: 'RW-S', area: 'spine-e' },
-  // wing lobbies and porches
   { a: 'LW-C', b: 'LW-LOB', area: 'lobby-w', doors: false },
-  { a: 'LW-LOB', b: 'LW-PORCH', area: 'porch-w', floors: [0], doors: false },
-  { a: 'LW-LOB', b: 'LW-PORCH', area: 'terrace', floors: [1], doors: false },
-  { a: 'LW-PORCH', b: 'W-ENT', area: 'steps-w', floors: [0], steps: true, doors: false },
+  { a: 'LW-LOB', b: 'LW-PORCH', area: 'porch-w', floors: G, doors: false },
+  { a: 'LW-LOB', b: 'LW-PORCH', area: 'terrace', floors: F, doors: false },
+  { a: 'LW-PORCH', b: 'W-ENT', area: 'steps-w', floors: G, steps: true, doors: false },
+  { a: 'W-ENT', b: 'ROAD-W', area: 'path', floors: G, outdoor: true, doors: false },
+  { a: 'LW-N', b: 'LW-NENT', area: 'nent', floors: G, doors: false },
+  { a: 'LW-N', b: 'LW-NENT', area: 'terrace', floors: F, doors: false },
+  { a: 'LW-NENT', b: 'W-NOUT', area: 'steps-n', floors: G, steps: true, doors: false },
+  { a: 'W-NOUT', b: 'ROAD-NW2', area: 'path', floors: G, outdoor: true, doors: false },
+  { a: 'LW-S', b: 'LW-SENT', area: 'sent', floors: G, doors: false },
+  { a: 'LW-S', b: 'LW-SENT', area: 'terrace', floors: F, doors: false },
+  { a: 'LW-SENT', b: 'W-SOUT', area: 'steps-s', floors: G, steps: true, doors: false },
+  { a: 'W-SOUT', b: 'ROAD-SW2', area: 'path', floors: G, outdoor: true, doors: false },
+  // east wing
+  { a: 'RW-NPW', b: 'RW-N', area: 'npass-e' }, { a: 'RW-N', b: 'RW-NPE', area: 'npass-e' },
+  { a: 'RW-N', b: 'RW-NS', area: 'spine-e' }, { a: 'RW-NS', b: 'RW-C', area: 'spine-e' }, { a: 'RW-C', b: 'RW-S', area: 'spine-e' },
   { a: 'RW-C', b: 'RW-LOB', area: 'lobby-e', doors: false },
-  { a: 'RW-LOB', b: 'RW-PORCH', area: 'porch-e', floors: [0], doors: false },
-  { a: 'RW-LOB', b: 'RW-PORCH', area: 'terrace', floors: [1], doors: false },
-  { a: 'RW-PORCH', b: 'E-ENT', area: 'steps-e', floors: [0], steps: true, doors: false },
+  { a: 'RW-LOB', b: 'RW-PORCH', area: 'porch-e', floors: G, doors: false },
+  { a: 'RW-LOB', b: 'RW-PORCH', area: 'terrace', floors: F, doors: false },
+  { a: 'RW-PORCH', b: 'E-ENT', area: 'steps-e', floors: G, steps: true, doors: false },
+  { a: 'E-ENT', b: 'ROAD-E', area: 'path', floors: G, outdoor: true, doors: false },
+  { a: 'RW-N', b: 'RW-NENT', area: 'nent', floors: G, doors: false },
+  { a: 'RW-N', b: 'RW-NENT', area: 'terrace', floors: F, doors: false },
+  { a: 'RW-NENT', b: 'E-NOUT', area: 'steps-n', floors: G, steps: true, doors: false },
+  { a: 'E-NOUT', b: 'ROAD-NE2', area: 'path', floors: G, outdoor: true, doors: false },
+  { a: 'RW-S', b: 'RW-SENT', area: 'sent', floors: G, doors: false },
+  { a: 'RW-S', b: 'RW-SENT', area: 'terrace', floors: F, doors: false },
+  { a: 'RW-SENT', b: 'E-SOUT', area: 'steps-s', floors: G, steps: true, doors: false },
+  { a: 'E-SOUT', b: 'ROAD-SE2', area: 'path', floors: G, outdoor: true, doors: false },
 ];
 const VERTICALS = [
   { a: 'cv-nstair', b: 'cs-nstair', type: 'stair' },
@@ -585,8 +762,19 @@ const AREAS = {
   elobby: { en: 'the Entrance Lobby', hi: 'प्रवेश लॉबी' },
   flobby: { en: 'the first-floor lobby', hi: 'प्रथम तल लॉबी' },
   terrace: { en: 'the terrace', hi: 'छत' },
+  drive: { en: 'the drive in front of the porch', hi: 'पोर्च के सामने का रास्ता' },
+  road: { en: 'the campus road', hi: 'परिसर सड़क' },
+  mainroad: { en: 'the main road (gate ⇄ building)', hi: 'मुख्य सड़क (द्वार ⇄ भवन)' },
+  path: { en: 'the footpath', hi: 'पैदल पथ' },
   'ramp-w': { en: 'the west ramp', hi: 'पश्चिमी रैंप' },
   'ramp-e': { en: 'the east ramp', hi: 'पूर्वी रैंप' },
+  'npass-a': { en: 'the north entry passage', hi: 'उत्तरी प्रवेश मार्ग' },
+  'steps-n': { en: 'the north entrance steps', hi: 'उत्तरी प्रवेश की सीढ़ियाँ' },
+  'steps-s': { en: 'the south entrance steps', hi: 'दक्षिणी प्रवेश की सीढ़ियाँ' },
+  nent: { en: 'the north entrance', hi: 'उत्तरी प्रवेश' },
+  sent: { en: 'the south entrance', hi: 'दक्षिणी प्रवेश' },
+  'npass-w': { en: 'the north hall (west wing)', hi: 'उत्तरी हॉल (पश्चिमी विंग)' },
+  'npass-e': { en: 'the north hall (east wing)', hi: 'उत्तरी हॉल (पूर्वी विंग)' },
   'cor-n': { en: 'the north corridor (admin block)', hi: 'उत्तरी गलियारा (प्रशासनिक खंड)' },
   'cor-s': { en: 'the south corridor (admin block)', hi: 'दक्षिणी गलियारा (प्रशासनिक खंड)' },
   'cor-w': { en: 'the west corridor (admin block)', hi: 'पश्चिमी गलियारा (प्रशासनिक खंड)' },
@@ -606,7 +794,7 @@ const AREAS = {
 // Search words that map to other words (all lower case).
 const SEARCH_SYNONYMS = {
   canteen: 'cafeteria', mess: 'cafeteria', food: 'cafeteria', cafe: 'cafeteria', tea: 'cafeteria', coffee: 'cafeteria', snacks: 'cafeteria', 'कैंटीन': 'cafeteria',
-  washroom: 'toilet', restroom: 'toilet', bathroom: 'toilet', loo: 'toilet', wc: 'toilet', toilets: 'toilet', urinal: 'toilet', 'शौचालय': 'toilet',
+  washroom: 'toilet', restroom: 'toilet', bathroom: 'toilet', loo: 'toilet', wc: 'toilet', toilets: 'toilet', urinal: 'toilet', ladies: 'toilet', gents: 'toilet', 'शौचालय': 'toilet',
   elevator: 'lift', 'लिफ्ट': 'lift',
   director: 'principal', 'प्रधानाचार्य': 'principal', 'प्रिंसिपल': 'principal',
   tnp: 'placement', tpo: 'placement', jobs: 'placement', internship: 'placement', recruitment: 'placement',
@@ -615,11 +803,11 @@ const SEARCH_SYNONYMS = {
   head: 'hod', cse: 'computer', cs: 'computer', it: 'computer', ee: 'electrical', eee: 'electrical', mech: 'mechanical', me: 'mechanical', ce: 'civil',
   laboratory: 'lab', books: 'library', 'पुस्तकालय': 'library', meeting: 'conference', medical: 'sick', doctor: 'sick',
   xerox: 'reprography', photocopy: 'reprography', class: 'classroom', lecture: 'classroom',
-  stairs: 'staircase', stair: 'staircase', gate: 'entrance', exit: 'entrance',
+  stairs: 'staircase', stair: 'staircase', exit: 'entrance', gate: 'gate',
   counseling: 'counselling', guidance: 'counselling',
 };
 const QUICK_CHIPS = [
-  { en: 'Main Entrance', hi: 'मुख्य प्रवेश', go: 'main-entrance' },
+  { en: '📍 From Main Gate', hi: '📍 मुख्य द्वार से', from: 'main-gate' },
   { en: 'Principal', hi: 'प्रधानाचार्य', go: 'ad-principal' },
   { en: 'Accounts', hi: 'लेखा', go: 'ad-accounts' },
   { en: 'Office', hi: 'कार्यालय', go: 'ad-office-s' },
@@ -628,6 +816,7 @@ const QUICK_CHIPS = [
   { en: 'Cafeteria', hi: 'कैफेटेरिया', go: 'me-cafeteria' },
   { en: 'Toilets', hi: 'शौचालय', go: '@toilet' },
   { en: 'Lift', hi: 'लिफ्ट', go: '@lift' },
+  { en: 'Main Gate', hi: 'मुख्य द्वार', go: 'main-gate' },
 ];
 /* ================================ END OF DATA ================================ */
 
@@ -663,14 +852,15 @@ const I18N = {
     walkSpeed: 'Playing at 2.5× walking speed', accessibleOn: 'Accessible route: lifts and ramps only',
     stepFreeNote: 'Step-free: uses lifts and ramps only.',
     summary: '{d} m · about {t} on foot', min: 'min', sec: 's',
-    dStart: 'Start at {from} ({floor}).', dHead: 'Head {dir} along {name} ({d} m).',
-    dStraight: 'Continue straight along {name} ({d} m).', dLeft: 'Turn left onto {name} ({d} m).',
-    dRight: 'Turn right onto {name} ({d} m).', dAround: 'Turn around and follow {name} ({d} m).',
+    dStart: 'Start at {from} ({floor}).', dHead: 'Head {dir} along {name} ({d} m · {st} steps).',
+    dStraight: 'Continue straight along {name} ({d} m · {st} steps).', dLeft: 'Turn left onto {name} ({d} m · {st} steps).',
+    dRight: 'Turn right onto {name} ({d} m · {st} steps).', dAround: 'Turn around and follow {name} ({d} m · {st} steps).',
     dStairs: 'Take the stairs {dir} to the {floor}.', dLift: 'Take the lift {dir} to the {floor}.',
     up: 'up', down: 'down',
     dArriveL: 'Arrive at {to}. It is on your left.', dArriveR: 'Arrive at {to}. It is on your right.', dArriveA: 'Arrive at {to}, straight ahead.',
     dirs: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
-    debugOn: 'Debug overlay on', groupEntrances: 'Entrances & lobbies', groupAll: 'All rooms',
+    debugOn: 'Debug overlay on', groupEntrances: 'Gate, entrances & lobbies', groupAll: 'All rooms',
+    distance: 'Distance', eta: 'Walking time', walkSteps: 'Steps', chooseTo: 'Choose destination…', swap: 'Swap start and destination', startSet: 'Start: {n}', stepsNote: 'Estimate: {s} m per step at 1.2 m/s.',
   },
   hi: {
     title: 'आरईसी गोंडा – कैंपस नेविगेटर', subtitle: 'मुख्य भवन · राजकीय इंजीनियरिंग कॉलेज',
@@ -702,14 +892,15 @@ const I18N = {
     walkSpeed: 'पैदल गति से 2.5 गुना तेज़', accessibleOn: 'सुगम्य मार्ग: केवल लिफ्ट और रैंप',
     stepFreeNote: 'बिना सीढ़ी: केवल लिफ्ट और रैंप।',
     summary: '{d} मी. · लगभग {t} पैदल', min: 'मिनट', sec: 'सेकंड',
-    dStart: '{from} ({floor}) से शुरू करें।', dHead: '{name} पर {dir} की ओर चलें ({d} मी.)।',
-    dStraight: '{name} पर सीधे चलते रहें ({d} मी.)।', dLeft: 'बाएँ मुड़कर {name} पर चलें ({d} मी.)।',
-    dRight: 'दाएँ मुड़कर {name} पर चलें ({d} मी.)।', dAround: 'पीछे मुड़कर {name} पर चलें ({d} मी.)।',
+    dStart: '{from} ({floor}) से शुरू करें।', dHead: '{name} पर {dir} की ओर चलें ({d} मी. · {st} कदम)।',
+    dStraight: '{name} पर सीधे चलते रहें ({d} मी. · {st} कदम)।', dLeft: 'बाएँ मुड़कर {name} पर चलें ({d} मी. · {st} कदम)।',
+    dRight: 'दाएँ मुड़कर {name} पर चलें ({d} मी. · {st} कदम)।', dAround: 'पीछे मुड़कर {name} पर चलें ({d} मी. · {st} कदम)।',
     dStairs: 'सीढ़ियों से {dir} {floor} पर जाएँ।', dLift: 'लिफ्ट से {dir} {floor} पर जाएँ।',
     up: 'ऊपर', down: 'नीचे',
     dArriveL: '{to} पर पहुँचें। यह आपके बाएँ ओर है।', dArriveR: '{to} पर पहुँचें। यह आपके दाएँ ओर है।', dArriveA: '{to} पर पहुँचें, ठीक सामने।',
     dirs: ['उत्तर', 'उत्तर-पूर्व', 'पूर्व', 'दक्षिण-पूर्व', 'दक्षिण', 'दक्षिण-पश्चिम', 'पश्चिम', 'उत्तर-पश्चिम'],
-    debugOn: 'डीबग ओवरले चालू', groupEntrances: 'प्रवेश एवं लॉबी', groupAll: 'सभी कक्ष',
+    debugOn: 'डीबग ओवरले चालू', groupEntrances: 'द्वार, प्रवेश एवं लॉबी', groupAll: 'सभी कक्ष',
+    distance: 'दूरी', eta: 'पैदल समय', walkSteps: 'कदम', chooseTo: 'गंतव्य चुनें…', swap: 'प्रारंभ और गंतव्य बदलें', startSet: 'प्रारंभ: {n}', stepsNote: 'अनुमान: {s} मी. प्रति कदम, 1.2 मी./से.।',
   },
 };
 
@@ -725,6 +916,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('recnav.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('recnav.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
+const STEP_LEN = 0.7; // metres per walking step (average adult stride)
 const FLOOR_H = 4, EXPLODE = 6, WALL_H = 3.4, SLAB_T = 0.25, WALL_T = 0.18, ROUTE_LIFT = 0.55;
 
 const state = {
@@ -798,18 +990,33 @@ function box(w, h, d, x, y, z, hex) { const g = new THREE.BoxGeometry(w, h, d); 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: '#dbe6d2' }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground);
   const PATH = '#cbc4b4', RAMP = '#b4bfcd', STEP = '#a9b3c0';
+  const ROAD = '#bfb8a8', GATE = '#8a5a3c';
   const parts = [
-    box(6, 0.04, 100, 0, 0.02, 80, PATH),            // main approach (south)
-    box(26, 0.04, 6, 0, 0.02, 33, PATH),             // drive in front of the porch
-    box(70, 0.04, 4, -95, 0.02, 0, PATH),            // west approach
-    box(70, 0.04, 4, 95, 0.02, 0, PATH),             // east approach
-    box(160, 0.04, 5, 0, 0.02, -62, PATH),           // service road north of the wings
+    box(7, 0.04, MAIN_GATE_Z - 28, 0, 0.02, (MAIN_GATE_Z + 28) / 2, ROAD),   // main road: porch ⇄ Main Gate
+    box(26, 0.04, 6, 0, 0.02, 32, PATH),             // drive in front of the porch
+    box(156, 0.04, 5, 0, 0.02, 66, ROAD),            // campus ring road (south)
+    box(156, 0.04, 5, 0, 0.02, -64, ROAD),           // campus ring road (north)
+    box(5, 0.04, 135, -75, 0.02, 1, ROAD),           // campus ring road (west)
+    box(5, 0.04, 135, 75, 0.02, 1, ROAD),            // campus ring road (east)
+    box(14, 0.04, 3.5, -68.2, 0.02, -1.3, PATH),     // west porch footpath
+    box(14, 0.04, 3.5, 68.2, 0.02, -1.3, PATH),      // east porch footpath
+    box(3, 0.04, 8, 0, 0.02, -23.5, PATH),           // admin north footpath
   ];
-  // steps: main verandah, west porch, east porch
+  for (const x of [-40, 40]) {                         // wing north / south entrance footpaths
+    parts.push(box(4, 0.04, 6, x, 0.02, -61, PATH), box(4, 0.04, 8, x, 0.02, 62, PATH));
+  }
+  // Main Gate: two pillars and a beam across the road
+  for (const x of [-5, 5]) parts.push(box(1.4, 6, 1.4, x, 3, MAIN_GATE_Z, GATE));
+  parts.push(box(11.4, 1, 1, 0, 6.2, MAIN_GATE_Z, GATE));
+  for (const x of [-12, -7.5, 7.5, 12]) parts.push(box(4.6, 1.6, 0.35, x, 0.8, MAIN_GATE_Z, '#c9b89a'));  // boundary wall stubs
+  // steps: main verandah, west and east porches, wing north/south entrances, admin north entrance
   for (let i = 0; i < 3; i++) {
-    parts.push(box(10, 0.15 * (i + 1), 0.4, 0, 0.075 * (i + 1), 19.0 + i * 0.4, STEP));
-    parts.push(box(0.4, 0.15 * (i + 1), 8, -57.3 - i * 0.4, 0.075 * (i + 1), 0, STEP));
-    parts.push(box(0.4, 0.15 * (i + 1), 8, 57.3 + i * 0.4, 0.075 * (i + 1), 0, STEP));
+    const hh = 0.15 * (i + 1), yy = 0.075 * (i + 1);
+    parts.push(box(10, hh, 0.4, 0, yy, 19.0 + i * 0.4, STEP));
+    parts.push(box(0.4, hh, 8, -58.6 - i * 0.4, yy, -1.3, STEP));
+    parts.push(box(0.4, hh, 8, 58.6 + i * 0.4, yy, -1.3, STEP));
+    for (const x of [-40, 40]) parts.push(box(7, hh, 0.4, x, yy, -57.6 - i * 0.4, STEP), box(7, hh, 0.4, x, yy, 57.4 + i * 0.4, STEP));
+    parts.push(box(2.8, hh, 0.4, 0, yy, -21 - i * 0.4, STEP));
   }
   // curved 1:10 ramps sweeping around the main porch (centre 0,19.2; r ≈ 10 m)
   for (const side of [-1, 1]) {
@@ -817,8 +1024,8 @@ function box(w, h, d, x, y, z, hex) { const g = new THREE.BoxGeometry(w, h, d); 
     g.rotateX(-Math.PI / 2); g.translate(0, 0.12, 19.2); parts.push(colored(g, RAMP));
   }
   // workshop ramps on the outer faces of the east-wing north block
-  for (const z of [-46.6, -40.8, -35]) parts.push(box(3.2, 0.25, 3, 21.6, 0.12, z, RAMP));
-  for (const z of [-47.3, -43, -38.6, -34.3]) parts.push(box(3.2, 0.25, 2.8, 59.1, 0.12, z, RAMP));
+  for (const z of [-46.6, -40.2]) parts.push(box(2.4, 0.25, 3, 21.6, 0.12, z, RAMP));
+  for (const z of [-47.1, -42.1, -37.3, -32.1]) parts.push(box(2.4, 0.25, 2.8, 57.7, 0.12, z, RAMP));
   const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
   scene.add(m);
 }
@@ -961,14 +1168,14 @@ function buildNav() {
   const addNode = (id, x, z, floor, extra = {}) => { nodes.set(id, { id, x, z, floor, ...extra }); adj.set(id, []); };
   const dist = (a, b) => { const A = nodes.get(a), Bn = nodes.get(b); return Math.hypot(A.x - Bn.x, A.z - Bn.z); };
   const link = (a, b, props) => {
-    const cost = dist(a, b) + (props.steps ? 3 : 0);
+    const cost = dist(a, b) * (props.outdoor ? 1.4 : 1) + (props.steps ? 3 : 0);
     adj.get(a).push({ to: b, cost, props }); adj.get(b).push({ to: a, cost, props });
   };
   for (const n of NAV_NODES) for (const f of (n.floors || [0, 1])) addNode(n.id + SUF[f], n.x, n.z, f);
   for (const e of NAV_EDGES) for (const f of (e.floors || [0, 1])) {
     const a = e.a + SUF[f], b = e.b + SUF[f];
     if (!nodes.has(a) || !nodes.has(b)) { console.warn('NAV edge skipped', a, b); continue; }
-    segs.push({ a, b, floor: f, props: { area: e.area, steps: !!e.steps, ramp: !!e.ramp }, doors: e.doors !== false, splits: [] });
+    segs.push({ a, b, floor: f, props: { area: e.area, steps: !!e.steps, ramp: !!e.ramp, outdoor: !!e.outdoor }, doors: e.doors !== false, splits: [] });
   }
   for (const r of ROOMS) {
     if (r.kind === 'corridor') continue;
@@ -1094,7 +1301,7 @@ function makeRoute(path) {
     }
     legs.push({ type: 'walk', area, len, startBearing: br, endBearing: br });
   }
-  const route = { ids: path.ids, legs, dist, time: dist / 1.2 + lifts * 20, floors: new Set(path.ids.map((id) => N.get(id).floor)) };
+  const route = { ids: path.ids, legs, dist, time: dist / 1.2 + lifts * 20, steps: Math.round(dist / STEP_LEN), floors: new Set(path.ids.map((id) => N.get(id).floor)) };
   rebuildRouteGeometry(route);
   return route;
 }
@@ -1139,14 +1346,14 @@ function directionsFor(route) {
       prev = null; return;
     }
     if (lg.area === 'door') return;
-    const name = AREAS[lg.area]?.[state.lang] ?? lg.area, d = Math.max(1, Math.round(lg.len));
+    const name = AREAS[lg.area]?.[state.lang] ?? lg.area, d = Math.max(1, Math.round(lg.len)), st = Math.max(1, Math.round(lg.len / STEP_LEN));
     if (prev == null) {
       const dir = I18N[state.lang].dirs[Math.round(lg.startBearing / 45) % 8];
-      out.push({ icon: '↑', text: fmt(t('dHead'), { dir, name, d }) });
+      out.push({ icon: '↑', text: fmt(t('dHead'), { dir, name, d, st }) });
     } else {
       const turn = angDiff(prev, lg.startBearing);
       const [key, icon] = Math.abs(turn) < 30 ? ['dStraight', '↑'] : Math.abs(turn) > 150 ? ['dAround', '↶'] : turn > 0 ? ['dRight', '→'] : ['dLeft', '←'];
-      out.push({ icon, text: fmt(t(key), { name, d }) });
+      out.push({ icon, text: fmt(t(key), { name, d, st }) });
     }
     prev = lg.endBearing;
   });
@@ -1490,7 +1697,9 @@ function fitRoute() {
   const R = state.route; if (!R) return;
   const b = new THREE.Box3().setFromPoints(R.pts), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
   const half = Math.max(s.x, s.z, s.y) / 2 + 10;
-  const p = VM.cur.poseFor(c, clamp(fitRadius(half), 35, 600)); tweenCamera(p.pos, p.target, 0.8);
+  // On phones the opened bottom sheet hides the lower part of the view: zoom out to keep the route visible.
+  const h = stage.clientHeight, vis = isMobile() && h ? Math.max(0.45, (h - sheetHeight(h, true)) / h) : 1;
+  const p = VM.cur.poseFor(c, clamp(fitRadius(half) / vis, 35, 800)); tweenCamera(p.pos, p.target, 0.8);
 }
 
 /* ------------------------------- floors ------------------------------- */
@@ -1646,9 +1855,10 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.search
 const panel = $('panel'), panelBody = $('panelBody');
 function setSheet(open) { panel.classList.toggle('open', open); updateViewOffset(); }
 // On phones the bottom sheet covers the lower part of the canvas: shift the 3D view up so its centre sits in the visible area.
+const sheetHeight = (h, open) => (open ? Math.min(h * 0.58, 520) : 84);  // keep in step with the #panel CSS
 function updateViewOffset() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-  if (isMobile()) { const sh = panel.classList.contains('open') ? h * 0.52 : 84; camera.setViewOffset(w, h, 0, Math.round(sh / 2), w, h); }
+  if (isMobile()) { const sh = sheetHeight(h, panel.classList.contains('open')); camera.setViewOffset(w, h, 0, Math.round(sh / 2), w, h); }
   else camera.clearViewOffset();
 }
 function openSheet() { if (isMobile()) setSheet(true); }
@@ -1661,15 +1871,25 @@ $('sheetHandle').addEventListener('click', () => setSheet(!panel.classList.conta
     if (dy > 40) setSheet(false); else if (dy < -40) setSheet(true);
   });
 }
-function fromOptions() {
+function roomOptions(selId, placeholder) {
   const entr = ROOMS.filter((r) => r.qr);
   const all = ROOMS.filter((r) => r.kind !== 'corridor' && !r.qr).sort((a, b) => a.floor - b.floor || rn(a).localeCompare(rn(b)));
-  const opt = (r) => `<option value="${r.id}"${r.id === state.fromId ? ' selected' : ''}>${esc(rn(r))} · ${r.floor === 0 ? 'G' : 'F'}${r.wing !== 'A' ? ' · ' + esc(DEPTS[r.dept][state.lang]) : ''}</option>`;
-  return `<optgroup label="${esc(t('groupEntrances'))}">${entr.map(opt).join('')}</optgroup><optgroup label="${esc(t('groupAll'))}">${all.map(opt).join('')}</optgroup>`;
+  const opt = (r) => `<option value="${r.id}"${r.id === selId ? ' selected' : ''}>${esc(rn(r))} · ${r.floor === 0 ? 'G' : 'F'}${r.wing === 'W' || r.wing === 'E' ? ' · ' + esc(DEPTS[r.dept][state.lang]) : ''}</option>`;
+  return (placeholder ? `<option value=""${selId ? '' : ' selected'} disabled>${esc(placeholder)}</option>` : '') +
+    `<optgroup label="${esc(t('groupEntrances'))}">${entr.map(opt).join('')}</optgroup><optgroup label="${esc(t('groupAll'))}">${all.map(opt).join('')}</optgroup>`;
+}
+function statsHtml(R) {
+  return `<div class="stats">
+    <div><b>${Math.round(R.dist)} m</b><span>${esc(t('distance'))}</span></div>
+    <div><b>≈ ${esc(fmtTime(R.time))}</b><span>${esc(t('eta'))}</span></div>
+    <div><b>≈ ${R.steps.toLocaleString(state.lang === 'hi' ? 'hi-IN' : 'en-IN')}</b><span>${esc(t('walkSteps'))}</span></div></div>`;
 }
 function renderPanel() {
   let h = '';
   const sel = roomById.get(state.selectedId);
+  const toR = state.route ? roomById.get(state.toId) : null;
+  // Route summary first, so it shows in the collapsed bottom sheet on phones.
+  if (toR) h += `<div class="peek"><div class="peekTo">➜ ${esc(rn(toR))} <small>· ${esc(floorName(toR.floor))}</small></div>${statsHtml(state.route)}</div>`;
   if (sel) {
     const c = CATEGORIES[sel.category];
     h += `<div class="card"><h2>${esc(rn(sel))}</h2>
@@ -1685,12 +1905,14 @@ function renderPanel() {
       </div></div>`;
   }
   const to = roomById.get(state.toId);
-  h += `<div class="${sel ? 'sec' : ''}">
-    <div class="row"><label for="fromSel">${esc(t('from'))}</label><select id="fromSel">${fromOptions()}</select></div>
-    <div class="row"><label>${esc(t('to'))}</label><div class="val">${to ? esc(rn(to)) + ' · ' + esc(floorName(to.floor)) : '<span class="hint">—</span>'}</div></div>`;
+  h += `<div class="${sel || toR ? 'sec' : ''}">
+    <div class="ft"><div class="ftRows">
+      <div class="row"><label for="fromSel">${esc(t('from'))}</label><select id="fromSel">${roomOptions(state.fromId)}</select></div>
+      <div class="row"><label for="toSel">${esc(t('to'))}</label><select id="toSel">${roomOptions(to ? to.id : '', t('chooseTo'))}</select></div>
+    </div><button class="swap" data-act="swap" title="${esc(t('swap'))}" aria-label="${esc(t('swap'))}"${to ? '' : ' disabled'}>⇅</button></div>`;
   if (state.route) {
     const R = state.route;
-    h += `<div class="summary">${esc(fmt(t('summary'), { d: Math.round(R.dist), t: fmtTime(R.time) }))}</div>`;
+    h += `<p class="hint small">${esc(fmt(t('stepsNote'), { s: STEP_LEN }))}</p>`;
     if (state.accessible) h += `<div class="warn">♿ ${esc(t('stepFreeNote'))}</div>`;
     h += `<div class="btns"><button class="btn dark" data-act="walk">🚶 ${esc(t('walk'))}</button><button class="btn" data-act="clear">✕ ${esc(t('clearRoute'))}</button></div>`;
     h += `<ol class="steps">${directionsFor(R).map((s) => `<li><b>${s.icon}</b><span>${esc(s.text)}</span></li>`).join('')}</ol>`;
@@ -1701,12 +1923,14 @@ function renderPanel() {
   h += '</div>';
   panelBody.innerHTML = h;
   $('fromSel').addEventListener('change', (e) => setFrom(e.target.value));
+  $('toSel').addEventListener('change', (e) => { if (e.target.value) navigateTo(e.target.value); });
 }
 panelBody.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, id = b.dataset.id;
   if (act === 'nav') navigateTo(id);
   else if (act === 'from') setFrom(id);
+  else if (act === 'swap' && state.toId) { const a = state.fromId, b = state.toId; state.fromId = b; state.yahDist = 0; updateYah(); navigateTo(a); }
   else if (act === 'walk') Walk.start();
   else if (act === 'clear') { state.toId = null; state.route = null; clearRouteVisual(); state.yahDist = 0; updateYah(); $('turnHud').hidden = true; renderPanel(); }
   else if (act === 'copyqr') copyText(qrUrl(id));
@@ -1841,7 +2065,7 @@ function renderChips() {
 $('chips').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
   const c = QUICK_CHIPS[+b.dataset.i];
-  if (c.go === 'main-entrance') { selectRoom('main-entrance'); return; }
+  if (c.from) { setFrom(c.from); toast(fmt(t('startSet'), { n: rn(roomById.get(c.from)) }), 2200); if (!state.toId) selectRoom(c.from); return; }
   navigateTo(c.go);
 });
 
